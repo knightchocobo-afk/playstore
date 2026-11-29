@@ -1,0 +1,3190 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Bóveda Pro — Gestor & Visor Multimedia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-hover { transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.6); }
+    .lightbox-backdrop { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    #pdf-render-canvas { max-width: 100%; height: auto !important; display: block; margin: 0 auto; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-100 select-none">
+
+  <!-- OVERLAY MENÚ LATERAL -->
+  <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/70 z-40 hidden"></div>
+
+  <!-- MENÚ LATERAL (MINIMIZADO AL INICIAR) -->
+  <aside id="sidebar" class="fixed top-0 left-0 bottom-0 w-72 bg-slate-900/95 border-r border-slate-800 z-50 transform -translate-x-full transition-transform duration-200 flex flex-col justify-between p-4 overflow-y-auto">
+    <div>
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold shadow-lg">🏛️</div>
+          <div>
+            <h1 class="font-bold text-sm text-white leading-tight">Bóveda Pro</h1>
+            <p class="text-[11px] text-indigo-300 font-medium">Edición Play Store • Paso 1</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">✕</button>
+      </div>
+
+      <div class="flex items-center justify-between px-2 mb-2">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Colecciones</p>
+        <button onclick="openCustomizeSectionsModal()" class="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1" title="Personalizar nombres e iconos">
+          ⚙️ Personalizar
+        </button>
+      </div>
+
+      <nav class="space-y-1.5 mb-5">
+        <button onclick="selectSection('historia')" id="nav-historia" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition">
+          <span class="flex items-center gap-2.5"><span id="nav-icon-historia">📚</span> <span id="nav-label-historia">Historia</span></span>
+          <span id="count-historia" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">0</span>
+        </button>
+        <button onclick="selectSection('comics')" id="nav-comics" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition">
+          <span class="flex items-center gap-2.5"><span id="nav-icon-comics">💬</span> <span id="nav-label-comics">Comics</span></span>
+          <span id="count-comics" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">0</span>
+        </button>
+        <button onclick="selectSection('artistas')" id="nav-artistas" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 text-white shadow-lg shadow-indigo-600/25 transition">
+          <span class="flex items-center gap-2.5"><span id="nav-icon-artistas">🎨</span> <span id="nav-label-artistas">Artistas</span></span>
+          <span id="count-artistas" class="text-xs px-2 py-0.5 rounded-full bg-indigo-500 text-white">0</span>
+        </button>
+        <button onclick="selectSection('favoritos')" id="nav-favoritos" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition">
+          <span class="flex items-center gap-2.5">⭐ <span>Favoritos</span></span>
+          <span id="count-favoritos" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">0</span>
+        </button>
+        <button onclick="selectSection('tags')" id="nav-tags" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition">
+          <span class="flex items-center gap-2.5">🏷️ <span>Tags Unificados</span></span>
+          <span id="count-tags" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">0</span>
+        </button>
+        <button onclick="selectSection('drive')" id="nav-drive" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition">
+          <span class="flex items-center gap-2.5">📁 <span>Explorador Drive</span></span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">Live</span>
+        </button>
+        <button onclick="selectSection('duplicados')" id="nav-duplicados" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition">
+          <span class="flex items-center gap-2.5">👯 <span>Detector Duplicados</span></span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold">Visual</span>
+        </button>
+      </nav>
+
+      <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2 mb-2">Nube & Sincronización</p>
+      <div class="space-y-2 mb-4">
+        <button onclick="openDriveAuthModal()" id="sidebar-drive-btn" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200">
+          <span class="flex items-center gap-2">☁️ <span id="sidebar-drive-status">Conectar Google Drive</span></span>
+          <span id="sidebar-drive-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        </button>
+        <button onclick="syncAppFoldersToDrive()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300">
+          🔄 Actualizar Carpetas (App ↔ Drive)
+        </button>
+      </div>
+    </div>
+
+    <div class="pt-3 border-t border-slate-800 space-y-2">
+      <button onclick="openCustomizeSectionsModal()" class="w-full px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-xs font-semibold text-indigo-300">
+        ⚙️ Personalizar Secciones & Nombres
+      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="exportLocalJson()" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">📤 Exportar .json</button>
+        <label class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 text-center cursor-pointer">
+          📥 Importar .json
+          <input type="file" accept=".json" onchange="importLocalJson(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- BARRA SUPERIOR COMPACTA -->
+  <header class="sticky top-0 z-30 bg-[#090d16]/95 backdrop-blur border-b border-slate-800/90 px-2.5 sm:px-4 py-2">
+    <div class="flex flex-wrap items-center gap-2 justify-between">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <button onclick="toggleSidebar()" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 shrink-0" title="Menú">
+          ☰
+        </button>
+        <div id="breadcrumb-bar" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white truncate">
+          <span>🎨 Artistas</span>
+        </div>
+        <button onclick="openCustomizeSectionsModal()" class="p-1.5 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-slate-300 text-xs shrink-0" title="Personalizar nombres de secciones">⚙️</button>
+      </div>
+
+      <!-- BUSCADOR GLOBAL -->
+      <div class="flex items-center gap-1.5 flex-1 max-w-md min-w-[180px]">
+        <div class="relative flex-1">
+          <input id="global-search-input" type="text" placeholder="Buscar elemento, archivo o #tag..." oninput="handleGlobalSearchInput(this.value)" onkeydown="if(event.key==='Enter') runDeepUnifiedTagSearch()" class="w-full bg-slate-900 border border-slate-700/90 rounded-xl pl-3 pr-8 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+          <button id="clear-search-btn" onclick="clearUnifiedTagSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">✕</button>
+        </div>
+        <button onclick="runDeepUnifiedTagSearch()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0" title="Buscar en App y Drive">🔍</button>
+      </div>
+    </div>
+
+    <!-- CONTROLES DE VISTA Y ACCIONES -->
+    <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="sort-select" onchange="state.sortBy = this.value; renderAll();" class="bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none">
+          <option value="recent">🕒 Recientes</option>
+          <option value="name_asc">🔤 A → Z</option>
+          <option value="name_desc">🔤 Z → A</option>
+          <option value="count_desc">📊 Más elementos</option>
+        </select>
+
+        <button id="mosaic-mode-btn" onclick="toggleMosaicMode()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-medium text-slate-200 hover:bg-slate-800 transition">
+          <span>🧩</span>
+          <span id="mosaic-mode-label">Mosaico</span>
+        </button>
+
+        <button id="thumb-fit-btn" onclick="toggleFullThumbMode()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-medium text-slate-200 hover:bg-slate-800 transition">
+          <span>🖼️</span>
+          <span id="thumb-fit-label">Recorte</span>
+        </button>
+
+        <button onclick="syncAppFoldersToDrive()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/30 transition" title="Actualizar carpetas App ↔ Drive">
+          <span>🔄</span>
+          <span class="hidden sm:inline">Actualizar</span>
+        </button>
+
+        <button onclick="openDriveAuthModal()" id="top-drive-pill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-medium text-slate-300 hover:bg-slate-800 transition">
+          <span id="top-drive-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="top-drive-label">Drive</span>
+        </button>
+      </div>
+
+      <!-- ACCIONES CONTEXTUALES -->
+      <div id="context-actions-bar" class="flex flex-wrap items-center gap-1.5"></div>
+    </div>
+
+    <!-- NUBE RÁPIDA DE TAGS -->
+    <div id="quick-tags-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 mt-1.5 border-t border-slate-800/70"></div>
+  </header>
+
+  <!-- BARRA FLOTANTE DE SELECCIÓN MÚLTIPLE -->
+  <div id="bulk-action-bar" class="hidden sticky top-[108px] z-20 bg-indigo-950/95 border-b border-indigo-500/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+    <div class="flex items-center gap-2 text-xs font-bold text-indigo-200">
+      <span id="bulk-selected-count">0 seleccionados</span>
+      <button onclick="selectAllVisibleItems()" class="px-2 py-1 rounded-lg bg-indigo-800/80 hover:bg-indigo-700 text-[11px]">Seleccionar todo</button>
+      <button onclick="clearBulkSelection()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300">Cancelar</button>
+    </div>
+    <div id="bulk-buttons-container" class="flex flex-wrap items-center gap-1.5"></div>
+  </div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 px-2 sm:px-3 py-3 max-w-[1920px] w-full mx-auto">
+    <div id="artist-links-banner" class="hidden mb-3"></div>
+    <div id="pagination-top" class="mb-2.5"></div>
+    <div id="main-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5 grid-flow-dense"></div>
+    <div id="empty-state" class="hidden py-16 text-center">
+      <div class="text-4xl mb-2">📭</div>
+      <p id="empty-state-title" class="text-sm font-semibold text-slate-300">No hay elementos aquí todavía</p>
+      <p id="empty-state-sub" class="text-xs text-slate-500 mt-1">Usa los botones superiores para crear carpetas, subir archivos o importar desde Drive.</p>
+    </div>
+    <div id="pagination-bottom" class="mt-4"></div>
+  </main>
+
+  <!-- VISOR TÁCTIL DE IMÁGENES / LIGHTBOX -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/95 lightbox-backdrop hidden flex-col h-screen w-screen overflow-hidden">
+    <div class="flex items-center justify-between px-3 py-2 bg-slate-950/90 border-b border-slate-800/80 z-20 shrink-0">
+      <div class="min-w-0 flex-1 pr-2">
+        <p id="lb-title" class="text-xs sm:text-sm font-bold text-white truncate">Imagen</p>
+        <p id="lb-counter" class="text-[11px] text-slate-400">1 / 1</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="adjustLightboxZoom(-0.5)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold" title="Alejar">−</button>
+        <span id="lb-zoom-label" class="text-[11px] font-mono text-slate-300 px-1">100%</span>
+        <button onclick="adjustLightboxZoom(0.5)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold" title="Acercar">+</button>
+        <button onclick="toggleLightboxFavorite()" id="lb-fav-btn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm">☆</button>
+        <button onclick="openLightboxTagEditor()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm" title="Editar tags y nombre">🏷️</button>
+        <button onclick="downloadCurrentLightboxImage()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm" title="Descargar">⬇️</button>
+        <button onclick="closeLightbox()" class="px-3 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold">✕</button>
+      </div>
+    </div>
+
+    <div id="lb-stage" class="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-auto">
+      <button onclick="event.stopPropagation(); navigateLightbox(-1)" class="fixed left-2 top-1/2 -translate-y-1/2 z-30 w-11 h-16 rounded-2xl bg-black/70 hover:bg-black/90 border border-white/20 text-white text-xl flex items-center justify-center shadow-lg">◀</button>
+      <img id="lb-img" src="" alt="" referrerPolicy="no-referrer" ondblclick="toggleLightboxDoubleTapZoom()" class="max-h-[calc(100vh-105px)] max-w-[96vw] w-auto h-auto object-contain transition-transform duration-150 select-none" />
+      <button onclick="event.stopPropagation(); navigateLightbox(1)" class="fixed right-2 top-1/2 -translate-y-1/2 z-30 w-11 h-16 rounded-2xl bg-black/70 hover:bg-black/90 border border-white/20 text-white text-xl flex items-center justify-center shadow-lg">▶</button>
+    </div>
+
+    <div id="lb-tags-footer" class="px-3 py-2 bg-slate-950/90 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 z-20"></div>
+  </div>
+
+  <!-- VISOR DE PDF / DOCUMENTOS INTEGRADO (PDF.JS A MÁXIMA NITIDEZ) -->
+  <div id="story-viewer-modal" class="fixed inset-0 z-50 bg-slate-950 hidden flex-col">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800">
+      <div class="min-w-0 flex-1">
+        <h3 id="story-viewer-title" class="text-xs sm:text-sm font-bold text-white truncate">Documento</h3>
+        <p id="pdf-page-indicator" class="text-[11px] text-indigo-300">Página 1 de 1 • Resolución HD (350%)</p>
+      </div>
+      <div id="pdf-controls-bar" class="flex items-center gap-1.5">
+        <button onclick="changePdfPage(-1)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">◀ Ant</button>
+        <button onclick="changePdfPage(1)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Sig ▶</button>
+        <button onclick="adjustPdfZoom(-0.5)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">−</button>
+        <span id="pdf-zoom-label" class="text-xs font-mono text-slate-300 px-1">350%</span>
+        <button onclick="adjustPdfZoom(0.5)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold">+</button>
+        <a id="story-download-link" href="#" target="_blank" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">⬇️</a>
+        <button onclick="closeStoryViewer()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">✕</button>
+      </div>
+    </div>
+    <div id="story-viewer-body" class="flex-1 overflow-auto p-2 sm:p-4 bg-[#070a11]">
+      <div id="pdf-canvas-wrapper" class="w-full flex justify-center">
+        <canvas id="pdf-render-canvas" class="rounded-lg shadow-2xl bg-white"></canvas>
+      </div>
+      <div id="text-story-wrapper" class="hidden max-w-3xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-5 text-sm text-slate-200 leading-relaxed whitespace-pre-wrap"></div>
+    </div>
+  </div>
+
+  <!-- MODAL GENÉRICO REUTILIZABLE -->
+  <div id="generic-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3">
+    <div class="bg-slate-900 border border-slate-700/90 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <h3 id="modal-title" class="text-sm font-bold text-white">Modal</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">✕</button>
+      </div>
+      <div id="modal-body" class="p-4 overflow-y-auto space-y-3 text-xs text-slate-200"></div>
+      <div id="modal-footer" class="px-4 py-3 border-t border-slate-800 flex items-center justify-end gap-2 bg-slate-950/50"></div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICACIONES -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    // =========================================================
+    // CONFIGURACIÓN PDF.JS Y CACHÉ DE MINIATURAS DE DRIVE
+    // =========================================================
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const driveBlobUrlCache = new Map();
+    const driveBlobPending = new Map();
+    const pdfCoverCache = new Map();
+
+    async function resolveDriveImgFallback(imgEl, driveId) {
+      if (!imgEl || imgEl.dataset.fallbackDone === '1') return;
+      imgEl.dataset.fallbackDone = '1';
+      if (!driveId) return;
+
+      if (driveBlobUrlCache.has(driveId)) {
+        imgEl.src = driveBlobUrlCache.get(driveId);
+        imgEl.classList.remove('opacity-0');
+        return;
+      }
+
+      if (!state.drive.connected || !state.drive.accessToken) return;
+
+      try {
+        let pending = driveBlobPending.get(driveId);
+        if (!pending) {
+          pending = (async () => {
+            const metaRes = await fetch(
+              `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?fields=thumbnailLink,mimeType`,
+              { headers: { Authorization: `Bearer ${state.drive.accessToken}` } }
+            );
+            if (metaRes.ok) {
+              const meta = await metaRes.json();
+              if (meta.thumbnailLink) {
+                const hdThumb = meta.thumbnailLink.replace(/=s\d+$/, '=s600');
+                driveBlobUrlCache.set(driveId, hdThumb);
+                return hdThumb;
+              }
+            }
+            const mediaRes = await fetch(
+              `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media`,
+              { headers: { Authorization: `Bearer ${state.drive.accessToken}` } }
+            );
+            if (!mediaRes.ok) return null;
+            const blob = await mediaRes.blob();
+            const objUrl = URL.createObjectURL(blob);
+            driveBlobUrlCache.set(driveId, objUrl);
+            return objUrl;
+          })().finally(() => driveBlobPending.delete(driveId));
+          driveBlobPending.set(driveId, pending);
+        }
+
+        const resolvedUrl = await pending;
+        if (resolvedUrl) {
+          imgEl.src = resolvedUrl;
+          imgEl.classList.remove('opacity-0');
+        }
+      } catch (e) {
+        // Silencioso si no hay red o el token expiró
+      }
+    }
+
+    // =========================================================
+    // ESTADO GLOBAL (PROYECTO INDEPENDIENTE: BÓVEDA PRO)
+    // =========================================================
+    const STORAGE_KEY = 'boveda_pro_catalog_v1';
+    const SECTION_CONFIG_KEY = 'boveda_pro_sections_v1';
+    const DRIVE_CREDS_KEY = 'boveda_pro_drive_creds_v1';
+
+    const DEFAULT_SECTIONS_META = {
+      artistas: {
+        name: 'Artistas',
+        icon: '🎨',
+        itemSingular: 'Artista',
+        subLabel: 'Carpetas',
+        driveFolderName: 'Artistas'
+      },
+      comics: {
+        name: 'Comics',
+        icon: '💬',
+        itemSingular: 'Autor / Serie',
+        subLabel: 'Cómics',
+        driveFolderName: 'Comics'
+      },
+      historia: {
+        name: 'Historia',
+        icon: '📚',
+        itemSingular: 'Colección / Autor',
+        subLabel: 'Documentos',
+        driveFolderName: 'Historia'
+      }
+    };
+
+    const state = {
+      section: 'artistas', // 'historia' | 'comics' | 'artistas' | 'favoritos' | 'tags' | 'drive' | 'duplicados'
+      sectionsMeta: JSON.parse(JSON.stringify(DEFAULT_SECTIONS_META)),
+      currentArtistId: null,
+      currentSubfolderId: null,
+      page: 1,
+      pageSize: 30,
+      sortBy: 'recent',
+      searchQuery: '',
+      activeTagFilter: null,
+      mosaicMode: localStorage.getItem('boveda_pro_mosaic_mode') === '1',
+      fullThumbMode: localStorage.getItem('boveda_pro_full_thumb_mode') === '1',
+      bulkSelectMode: false,
+      selectedIds: new Set(),
+      catalog: {
+        artistas: [], // { id, name, driveId, links: ['','','',''], folders: [{ id, name, driveId, tags, items: [] }], items: [] }
+        comics: [],   // { id, name, driveId, links: ['','','',''], chapters: [{ id, name, driveId, tags, pages: [] }] }
+        historia: []  // { id, name, driveId, links: ['','','',''], docs: [] }
+      },
+      drive: {
+        clientId: '',
+        accessToken: '',
+        connected: false,
+        rootFolderId: null,
+        indexFileId: null,
+        currentFolderId: 'root',
+        breadcrumbs: [{ id: 'root', name: 'Mi Unidad' }],
+        items: [],
+        loading: false
+      },
+      lightbox: {
+        items: [],
+        index: 0,
+        zoom: 1,
+        context: null
+      },
+      pdfViewer: {
+        pdfDoc: null,
+        pageNum: 1,
+        scale: 3.5,
+        rendering: false
+      }
+    };
+
+    // =========================================================
+    // PERSONALIZACIÓN DE SECCIONES (PASO 1)
+    // =========================================================
+    function getSecMeta(secKey) {
+      return state.sectionsMeta[secKey] || DEFAULT_SECTIONS_META[secKey] || {
+        name: secKey,
+        icon: '📁',
+        itemSingular: 'Elemento',
+        subLabel: 'Subcarpetas',
+        driveFolderName: secKey
+      };
+    }
+
+    function loadSectionsMeta() {
+      try {
+        const raw = localStorage.getItem(SECTION_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          ['artistas', 'comics', 'historia'].forEach(k => {
+            if (parsed[k]) {
+              state.sectionsMeta[k] = Object.assign({}, DEFAULT_SECTIONS_META[k], parsed[k]);
+            }
+          });
+        }
+      } catch (e) {}
+      applySectionLabelsToDOM();
+    }
+
+    function saveSectionsMeta() {
+      try {
+        localStorage.setItem(SECTION_CONFIG_KEY, JSON.stringify(state.sectionsMeta));
+      } catch (e) {}
+      applySectionLabelsToDOM();
+    }
+
+    function applySectionLabelsToDOM() {
+      ['artistas', 'comics', 'historia'].forEach(k => {
+        const meta = getSecMeta(k);
+        const iconEl = document.getElementById(`nav-icon-${k}`);
+        const lblEl = document.getElementById(`nav-label-${k}`);
+        if (iconEl) iconEl.textContent = meta.icon;
+        if (lblEl) lblEl.textContent = meta.name;
+      });
+    }
+
+    function openCustomizeSectionsModal() {
+      toggleSidebar(false);
+      const presets = [
+        { label: '🎨 Galería / Artistas / Comics / Historia', a: ['Artistas', '🎨', 'Artista', 'Carpetas', 'Artistas'], c: ['Comics', '💬', 'Autor / Serie', 'Cómics', 'Comics'], h: ['Historia', '📚', 'Autor / Colección', 'Documentos', 'Historia'] },
+        { label: '📁 Estudio / Proyectos / Álbumes / Documentos', a: ['Proyectos', '🗂️', 'Proyecto', 'Carpetas', 'Proyectos'], c: ['Álbumes', '📸', 'Álbum', 'Capítulos', 'Albumes'], h: ['Documentos', '📄', 'Carpeta', 'Archivos', 'Documentos'] },
+        { label: '✏️ Ilustración / Portafolio / Series / Guiones', a: ['Portafolio', '🖌️', 'Colección', 'Carpetas', 'Portafolio'], c: ['Series', '📖', 'Serie', 'Episodios', 'Series'], h: ['Guiones', '📝', 'Proyecto', 'Textos', 'Guiones'] }
+      ];
+
+      const renderSectionEditorBlock = (key, titleHint) => {
+        const m = getSecMeta(key);
+        return `
+          <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
+            <p class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider">${titleHint}</p>
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Icono</label>
+                <input id="sec-icon-${key}" type="text" maxlength="4" value="${escapeHtml(m.icon)}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-1.5 text-center text-sm text-white" />
+              </div>
+              <div class="col-span-3">
+                <label class="block text-[10px] text-slate-400 mb-1">Nombre de la Sección</label>
+                <input id="sec-name-${key}" type="text" value="${escapeHtml(m.name)}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Nombre cada carpeta (Singular)</label>
+                <input id="sec-singular-${key}" type="text" value="${escapeHtml(m.itemSingular)}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Carpeta raíz en Google Drive</label>
+                <input id="sec-drive-${key}" type="text" value="${escapeHtml(m.driveFolderName)}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-emerald-300" />
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      openModal(
+        '⚙️ Personalizar Nombres e Iconos de Colecciones',
+        `
+          <p class="text-[11px] text-slate-400">Adapta las 3 colecciones principales a tu flujo de trabajo. Los datos internos se conservan intactos aunque cambies los nombres.</p>
+          <div class="flex flex-wrap gap-1.5">
+            ${presets.map((p, idx) => `<button type="button" onclick='applySectionPreset(${JSON.stringify(p)})' class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600/40 border border-slate-700 text-[11px] text-slate-200">${escapeHtml(p.label)}</button>`).join('')}
+          </div>
+          ${renderSectionEditorBlock('artistas', 'Sección 1 (Galería Principal + Subcarpetas)')}
+          ${renderSectionEditorBlock('comics', 'Sección 2 (Series / Capítulos / Secuencias)')}
+          ${renderSectionEditorBlock('historia', 'Sección 3 (Documentos / PDFs / Lecturas)')}
+        `,
+        `
+          <button onclick="resetSectionsToDefault()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">Restaurar</button>
+          <button onclick="saveCustomSectionsFromModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">Guardar Nombres</button>
+        `
+      );
+    }
+
+    function applySectionPreset(preset) {
+      const map = { artistas: preset.a, comics: preset.c, historia: preset.h };
+      ['artistas', 'comics', 'historia'].forEach(k => {
+        const arr = map[k];
+        if (!arr) return;
+        document.getElementById(`sec-name-${k}`).value = arr[0];
+        document.getElementById(`sec-icon-${k}`).value = arr[1];
+        document.getElementById(`sec-singular-${k}`).value = arr[2];
+        document.getElementById(`sec-drive-${k}`).value = arr[4];
+      });
+    }
+
+    function resetSectionsToDefault() {
+      state.sectionsMeta = JSON.parse(JSON.stringify(DEFAULT_SECTIONS_META));
+      saveSectionsMeta();
+      closeModal();
+      renderAll();
+      showToast('Nombres por defecto restaurados', 'info');
+    }
+
+    function saveCustomSectionsFromModal() {
+      ['artistas', 'comics', 'historia'].forEach(k => {
+        const name = document.getElementById(`sec-name-${k}`)?.value.trim() || DEFAULT_SECTIONS_META[k].name;
+        const icon = document.getElementById(`sec-icon-${k}`)?.value.trim() || DEFAULT_SECTIONS_META[k].icon;
+        const singular = document.getElementById(`sec-singular-${k}`)?.value.trim() || DEFAULT_SECTIONS_META[k].itemSingular;
+        const driveFolderName = document.getElementById(`sec-drive-${k}`)?.value.trim() || name;
+        state.sectionsMeta[k] = {
+          ...state.sectionsMeta[k],
+          name,
+          icon,
+          itemSingular: singular,
+          driveFolderName
+        };
+      });
+      saveSectionsMeta();
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast('¡Secciones personalizadas guardadas!', 'success');
+    }
+
+    // =========================================================
+    // UTILIDADES Y LIMPIEZA DE TAGS
+    // =========================================================
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeTag(raw) {
+      if (!raw) return '';
+      let t = String(raw)
+        .replace(/^#?tags?\s*[:=]\s*/i, '')
+        .replace(/[\[\]"'{}]/g, '')
+        .replace(/^#+/, '')
+        .trim()
+        .toLowerCase();
+      if (!t || t === 'tags' || t === 'tag' || t.length < 2) return '';
+      return t;
+    }
+
+    function parseTagString(input) {
+      if (!input) return [];
+      const arr = Array.isArray(input) ? input : String(input).split(/[,;\n\s]+/);
+      const out = [];
+      const seen = new Set();
+      for (const piece of arr) {
+        const clean = normalizeTag(piece);
+        if (clean && !seen.has(clean)) {
+          seen.add(clean);
+          out.push(clean);
+        }
+      }
+      return out;
+    }
+
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (!b) return '';
+      if (b < 1024) return b + ' B';
+      if (b < 1024 * 1024) return (b / 1024).toFixed(0) + ' KB';
+      return (b / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function getDriveThumbUrl(item) {
+      if (!item) return '';
+      if (item.localDataUrl) return item.localDataUrl;
+      if (item.thumbnailLink) return item.thumbnailLink.replace(/=s\d+$/, '=s600');
+      if (item.driveId && state.drive.accessToken) {
+        return `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.driveId)}?alt=media&access_token=${encodeURIComponent(state.drive.accessToken)}`;
+      }
+      return '';
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        info: 'bg-slate-900 border-slate-700 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        warn: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    function toggleSidebar(force) {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebar-overlay');
+      if (!sb || !ov) return;
+      const open = typeof force === 'boolean' ? force : sb.classList.contains('-translate-x-full');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        ov.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        ov.classList.add('hidden');
+      }
+    }
+
+    function openModal(title, bodyHtml, footerHtml = '') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml;
+      const m = document.getElementById('generic-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal() {
+      const m = document.getElementById('generic-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // =========================================================
+    // PERSISTENCIA Y DATOS LOCALES (CLAVE PROPIA INDEPENDIENTE)
+    // =========================================================
+    function ensureCatalogNormalized() {
+      if (!state.catalog || typeof state.catalog !== 'object') {
+        state.catalog = { artistas: [], comics: [], historia: [] };
+      }
+      ['artistas', 'comics', 'historia'].forEach(sec => {
+        if (!Array.isArray(state.catalog[sec])) state.catalog[sec] = [];
+      });
+
+      state.catalog.artistas.forEach(art => {
+        if (!art.id) art.id = uid('art');
+        if (!Array.isArray(art.links)) art.links = ['', '', '', ''];
+        while (art.links.length < 4) art.links.push('');
+        if (!Array.isArray(art.folders)) art.folders = [];
+        if (!Array.isArray(art.items)) art.items = [];
+        const artTag = normalizeTag(art.name);
+
+        art.items.forEach(it => {
+          if (!it.id) it.id = uid('img');
+          it.tags = parseTagString([...(it.tags || []), artTag]);
+        });
+
+        art.folders.forEach(f => {
+          if (!f.id) f.id = uid('fld');
+          if (!Array.isArray(f.items)) f.items = [];
+          const fldTag = normalizeTag(f.name);
+          f.tags = parseTagString([...(f.tags || []), artTag, fldTag]);
+          f.items.forEach(it => {
+            if (!it.id) it.id = uid('img');
+            it.tags = parseTagString([...(it.tags || []), artTag, fldTag]);
+          });
+        });
+      });
+
+      state.catalog.comics.forEach(art => {
+        if (!art.id) art.id = uid('com_art');
+        if (!Array.isArray(art.links)) art.links = ['', '', '', ''];
+        while (art.links.length < 4) art.links.push('');
+        if (!Array.isArray(art.chapters)) art.chapters = [];
+        const artTag = normalizeTag(art.name);
+        art.chapters.forEach(ch => {
+          if (!ch.id) ch.id = uid('chap');
+          if (!Array.isArray(ch.pages)) ch.pages = [];
+          const chTag = normalizeTag(ch.name);
+          ch.tags = parseTagString([...(ch.tags || []), artTag, chTag]);
+          ch.pages.forEach(pg => {
+            if (!pg.id) pg.id = uid('pg');
+            pg.tags = parseTagString([...(pg.tags || []), artTag, chTag]);
+          });
+        });
+      });
+
+      state.catalog.historia.forEach(art => {
+        if (!art.id) art.id = uid('his_art');
+        if (!Array.isArray(art.links)) art.links = ['', '', '', ''];
+        while (art.links.length < 4) art.links.push('');
+        if (!Array.isArray(art.docs)) art.docs = [];
+        const artTag = normalizeTag(art.name);
+        art.docs.forEach(d => {
+          if (!d.id) d.id = uid('doc');
+          d.tags = parseTagString([...(d.tags || []), artTag]);
+        });
+      });
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.catalog) state.catalog = parsed.catalog;
+          else if (parsed.artistas || parsed.comics || parsed.historia) state.catalog = parsed;
+          if (parsed.sectionsMeta) {
+            state.sectionsMeta = Object.assign({}, state.sectionsMeta, parsed.sectionsMeta);
+            saveSectionsMeta();
+          }
+        }
+      } catch (e) {
+        console.warn('Error leyendo datos locales:', e);
+      }
+      ensureCatalogNormalized();
+    }
+
+    let saveDriveDebounce = null;
+    function saveLocalData(syncToCloud = true) {
+      ensureCatalogNormalized();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          catalog: state.catalog,
+          sectionsMeta: state.sectionsMeta
+        }));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+      if (syncToCloud && state.drive.connected && state.drive.accessToken) {
+        clearTimeout(saveDriveDebounce);
+        saveDriveDebounce = setTimeout(() => {
+          saveCatalogIndexToDrive();
+        }, 1500);
+      }
+    }
+
+    function exportLocalJson() {
+      const blob = new Blob([JSON.stringify({ catalog: state.catalog, sectionsMeta: state.sectionsMeta }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `boveda-pro-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast('Respaldo .json exportado', 'success');
+    }
+
+    function importLocalJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state.catalog = parsed.catalog || parsed;
+          if (parsed.sectionsMeta) {
+            state.sectionsMeta = Object.assign({}, state.sectionsMeta, parsed.sectionsMeta);
+            saveSectionsMeta();
+          }
+          ensureCatalogNormalized();
+          saveLocalData(true);
+          renderAll();
+          showToast('Catálogo importado correctamente', 'success');
+        } catch (e) {
+          showToast('Archivo JSON inválido', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================
+    // GOOGLE DRIVE AUTH & SINCRONIZACIÓN
+    // =========================================================
+    function loadSavedCredentials() {
+      try {
+        const raw = localStorage.getItem(DRIVE_CREDS_KEY);
+        if (raw) {
+          const c = JSON.parse(raw);
+          state.drive.clientId = c.clientId || '';
+          state.drive.accessToken = c.accessToken || '';
+          state.drive.rootFolderId = c.rootFolderId || null;
+          state.drive.indexFileId = c.indexFileId || null;
+          if (state.drive.accessToken) {
+            state.drive.connected = true;
+          }
+        }
+        // Reutiliza solo el Client ID si ya existía en tu otra app para evitar copiarlo de nuevo
+        if (!state.drive.clientId) {
+          const oldCreds = JSON.parse(localStorage.getItem('mi_boveda_drive_creds_v1') || '{}');
+          if (oldCreds.clientId) state.drive.clientId = oldCreds.clientId;
+        }
+      } catch (e) {}
+      updateDriveStatusUI();
+    }
+
+    function saveDriveCredentials() {
+      try {
+        localStorage.setItem(DRIVE_CREDS_KEY, JSON.stringify({
+          clientId: state.drive.clientId,
+          accessToken: state.drive.accessToken,
+          rootFolderId: state.drive.rootFolderId,
+          indexFileId: state.drive.indexFileId
+        }));
+      } catch (e) {}
+      updateDriveStatusUI();
+    }
+
+    function updateDriveStatusUI() {
+      const topDot = document.getElementById('top-drive-dot');
+      const topLbl = document.getElementById('top-drive-label');
+      const sbDot = document.getElementById('sidebar-drive-dot');
+      const sbLbl = document.getElementById('sidebar-drive-status');
+      if (state.drive.connected && state.drive.accessToken) {
+        if (topDot) topDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        if (topLbl) topLbl.textContent = 'Drive Activo';
+        if (sbDot) sbDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        if (sbLbl) sbLbl.textContent = 'Drive Conectado';
+      } else {
+        if (topDot) topDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        if (topLbl) topLbl.textContent = 'Drive';
+        if (sbDot) sbDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        if (sbLbl) sbLbl.textContent = 'Conectar Google Drive';
+      }
+    }
+
+    function openDriveAuthModal() {
+      const currentOrigin = window.location.origin + window.location.pathname;
+      openModal(
+        '☁️ Conexión con Google Drive',
+        `
+          <div class="space-y-3">
+            <div class="p-3 rounded-xl bg-slate-800/80 border border-slate-700 text-[11px] text-slate-300 space-y-1">
+              <p class="font-semibold text-indigo-300">URL de redirección autorizada (para Google Cloud Console):</p>
+              <code class="block bg-slate-950 p-2 rounded-lg text-emerald-300 select-all break-all">${escapeHtml(currentOrigin)}</code>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Google OAuth Client ID</label>
+              <input id="drive-client-id-input" type="text" value="${escapeHtml(state.drive.clientId)}" placeholder="123456789-xxxx.apps.googleusercontent.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Token manual (opcional)</label>
+              <input id="drive-manual-token-input" type="password" value="${escapeHtml(state.drive.accessToken)}" placeholder="ya29...." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+        `,
+        `
+          ${state.drive.connected ? `<button onclick="disconnectGoogleDrive()" class="px-3 py-2 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 font-semibold">Desconectar</button>` : ''}
+          <button onclick="applyManualDriveToken()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Guardar Token</button>
+          <button onclick="startGoogleOAuthFlow()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">Conectar con Google</button>
+        `
+      );
+    }
+
+    function applyManualDriveToken() {
+      const cid = document.getElementById('drive-client-id-input')?.value.trim() || '';
+      const tok = document.getElementById('drive-manual-token-input')?.value.trim() || '';
+      state.drive.clientId = cid;
+      if (tok) {
+        state.drive.accessToken = tok;
+        state.drive.connected = true;
+      }
+      saveDriveCredentials();
+      closeModal();
+      if (state.drive.connected) {
+        showToast('Credenciales de Drive guardadas', 'success');
+        loadCatalogFromDriveIfAvailable();
+      }
+    }
+
+    function disconnectGoogleDrive() {
+      state.drive.accessToken = '';
+      state.drive.connected = false;
+      saveDriveCredentials();
+      closeModal();
+      renderAll();
+      showToast('Google Drive desconectado', 'info');
+    }
+
+    function startGoogleOAuthFlow() {
+      const cid = document.getElementById('drive-client-id-input')?.value.trim();
+      if (!cid) {
+        showToast('Ingresa tu Google OAuth Client ID primero', 'warn');
+        return;
+      }
+      state.drive.clientId = cid;
+      saveDriveCredentials();
+
+      const redirectUri = window.location.origin + window.location.pathname;
+      const scope = encodeURIComponent('https://www.googleapis.com/auth/drive');
+      const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(cid)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${scope}&include_granted_scopes=true&prompt=consent`;
+
+      const popup = window.open(authUrl, 'gdrive_oauth_pro', 'width=520,height=640');
+      if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+        window.location.href = authUrl;
+        return;
+      }
+
+      const timer = setInterval(() => {
+        try {
+          if (popup.closed) {
+            clearInterval(timer);
+            return;
+          }
+          if (popup.location.origin === window.location.origin && popup.location.hash.includes('access_token=')) {
+            const params = new URLSearchParams(popup.location.hash.substring(1));
+            const token = params.get('access_token');
+            popup.close();
+            clearInterval(timer);
+            if (token) {
+              state.drive.accessToken = token;
+              state.drive.connected = true;
+              saveDriveCredentials();
+              closeModal();
+              showToast('¡Conectado a Google Drive!', 'success');
+              loadCatalogFromDriveIfAvailable();
+            }
+          }
+        } catch (e) {}
+      }, 500);
+    }
+
+    function checkUrlHashForOAuthToken() {
+      if (!window.location.hash) return;
+      const params = new URLSearchParams(window.location.hash.substring(1));
+      const token = params.get('access_token');
+      const err = params.get('error');
+      if (err) {
+        showToast(`Error OAuth Google: ${err}`, 'error');
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        return;
+      }
+      if (token) {
+        state.drive.accessToken = token;
+        state.drive.connected = true;
+        saveDriveCredentials();
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+        showToast('¡Google Drive conectado!', 'success');
+      }
+    }
+
+    async function driveApiFetch(url, options = {}) {
+      if (!state.drive.accessToken) throw new Error('No hay token de Google Drive');
+      const headers = Object.assign({}, options.headers || {}, {
+        Authorization: `Bearer ${state.drive.accessToken}`
+      });
+      const res = await fetch(url, Object.assign({}, options, { headers }));
+      if (res.status === 401) {
+        state.drive.connected = false;
+        updateDriveStatusUI();
+        showToast('Sesión de Drive expirada. Vuelve a conectar.', 'warn');
+        throw new Error('Token expirado');
+      }
+      return res;
+    }
+
+    async function findOrCreateDriveFolder(name, parentId = 'root') {
+      const q = `name='${name.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and '${parentId}' in parents and trashed=false`;
+      const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`);
+      const data = await res.json();
+      if (data.files && data.files.length > 0) return data.files[0].id;
+
+      const createRes = await driveApiFetch('https://www.googleapis.com/drive/v3/files', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          mimeType: 'application/vnd.google-apps.folder',
+          parents: [parentId]
+        })
+      });
+      const created = await createRes.json();
+      return created.id;
+    }
+
+    async function ensureDriveRootStructure() {
+      const rootId = await findOrCreateDriveFolder('Boveda_Pro_Biblioteca', 'root');
+      state.drive.rootFolderId = rootId;
+      const artistasId = await findOrCreateDriveFolder(getSecMeta('artistas').driveFolderName, rootId);
+      const comicsId = await findOrCreateDriveFolder(getSecMeta('comics').driveFolderName, rootId);
+      const historiaId = await findOrCreateDriveFolder(getSecMeta('historia').driveFolderName, rootId);
+      saveDriveCredentials();
+      return { rootId, artistasId, comicsId, historiaId };
+    }
+
+    async function saveCatalogIndexToDrive() {
+      if (!state.drive.connected || !state.drive.accessToken) return;
+      try {
+        const { rootId } = await ensureDriveRootStructure();
+        const fileName = 'boveda_pro_index.json';
+        let indexId = state.drive.indexFileId;
+
+        if (!indexId) {
+          const q = `name='${fileName}' and '${rootId}' in parents and trashed=false`;
+          const sRes = await driveApiFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)`);
+          const sData = await sRes.json();
+          if (sData.files && sData.files.length > 0) indexId = sData.files[0].id;
+        }
+
+        const jsonContent = JSON.stringify({
+          catalog: state.catalog,
+          sectionsMeta: state.sectionsMeta
+        });
+
+        if (indexId) {
+          await driveApiFetch(`https://www.googleapis.com/upload/drive/v3/files/${indexId}?uploadType=media`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: jsonContent
+          });
+          state.drive.indexFileId = indexId;
+        } else {
+          const boundary = 'boveda_pro_idx_boundary';
+          const metadata = JSON.stringify({ name: fileName, parents: [rootId], mimeType: 'application/json' });
+          const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${jsonContent}\r\n--${boundary}--`;
+          const cRes = await driveApiFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+            method: 'POST',
+            headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+            body
+          });
+          const created = await cRes.json();
+          state.drive.indexFileId = created.id;
+        }
+        saveDriveCredentials();
+      } catch (e) {
+        console.warn('Error guardando índice en Drive:', e);
+      }
+    }
+
+    async function loadCatalogFromDriveIfAvailable() {
+      if (!state.drive.connected || !state.drive.accessToken) return;
+      try {
+        const q = `name='boveda_pro_index.json' and trashed=false`;
+        const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)`);
+        const data = await res.json();
+        if (data.files && data.files.length > 0) {
+          state.drive.indexFileId = data.files[0].id;
+          saveDriveCredentials();
+          const dlRes = await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${data.files[0].id}?alt=media`);
+          if (dlRes.ok) {
+            const remoteData = await dlRes.json();
+            const remoteCatalog = remoteData.catalog || remoteData;
+            if (remoteCatalog && (remoteCatalog.artistas || remoteCatalog.comics || remoteCatalog.historia)) {
+              state.catalog = remoteCatalog;
+              if (remoteData.sectionsMeta) {
+                state.sectionsMeta = Object.assign({}, state.sectionsMeta, remoteData.sectionsMeta);
+                saveSectionsMeta();
+              }
+              ensureCatalogNormalized();
+              saveLocalData(false);
+              renderAll();
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo cargar índice remoto:', e);
+      }
+    }
+
+    // =========================================================
+    // SINCRONIZACIÓN DIRECTA DE CARPETAS (APP ↔ DRIVE)
+    // =========================================================
+    async function listAllDriveChildren(folderId) {
+      const items = [];
+      let pageToken = '';
+      do {
+        const q = `'${folderId}' in parents and trashed=false`;
+        const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&pageSize=200&fields=nextPageToken,files(id,name,mimeType,size,thumbnailLink,description,createdTime,modifiedTime)${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+        const res = await driveApiFetch(url);
+        const data = await res.json();
+        if (data.files) items.push(...data.files);
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+      return items;
+    }
+
+    function extractRawDriveMetadataTags(file) {
+      const tags = [];
+      if (file.description) {
+        tags.push(...parseTagString(file.description));
+      }
+      return tags;
+    }
+
+    async function syncAppFoldersToDrive() {
+      if (!state.drive.connected || !state.drive.accessToken) {
+        openDriveAuthModal();
+        return;
+      }
+      showToast('Sincronizando carpetas App ↔ Drive...', 'info');
+      try {
+        const { artistasId, comicsId, historiaId } = await ensureDriveRootStructure();
+
+        // 1. SECCIÓN 1 (Artistas / Proyectos)
+        for (const art of state.catalog.artistas) {
+          if (!art.driveId) art.driveId = await findOrCreateDriveFolder(art.name, artistasId);
+          for (const fld of art.folders) {
+            if (!fld.driveId) fld.driveId = await findOrCreateDriveFolder(fld.name, art.driveId);
+          }
+        }
+
+        const driveArtistFolders = await listAllDriveChildren(artistasId);
+        for (const df of driveArtistFolders) {
+          if (df.mimeType !== 'application/vnd.google-apps.folder') continue;
+          let art = state.catalog.artistas.find(a => a.driveId === df.id || a.name.toLowerCase() === df.name.toLowerCase());
+          if (!art) {
+            art = { id: uid('art'), name: df.name, driveId: df.id, links: ['', '', '', ''], folders: [], items: [] };
+            state.catalog.artistas.push(art);
+          } else {
+            art.driveId = df.id;
+          }
+
+          const children = await listAllDriveChildren(df.id);
+          for (const child of children) {
+            if (child.mimeType === 'application/vnd.google-apps.folder') {
+              let sub = art.folders.find(f => f.driveId === child.id || f.name.toLowerCase() === child.name.toLowerCase());
+              if (!sub) {
+                sub = { id: uid('fld'), name: child.name, driveId: child.id, tags: parseTagString([art.name, child.name]), items: [] };
+                art.folders.push(sub);
+              } else {
+                sub.driveId = child.id;
+              }
+              const subFiles = await listAllDriveChildren(child.id);
+              for (const sf of subFiles) {
+                if (sf.mimeType === 'application/vnd.google-apps.folder') continue;
+                const existing = sub.items.find(x => x.driveId === sf.id);
+                const autoTags = parseTagString([art.name, sub.name, ...extractRawDriveMetadataTags(sf)]);
+                if (!existing) {
+                  sub.items.push({
+                    id: uid('img'),
+                    title: sf.name,
+                    driveId: sf.id,
+                    mimeType: sf.mimeType,
+                    size: sf.size,
+                    thumbnailLink: sf.thumbnailLink || '',
+                    tags: autoTags,
+                    favorite: false,
+                    createdAt: sf.createdTime || new Date().toISOString()
+                  });
+                } else {
+                  if (sf.thumbnailLink) existing.thumbnailLink = sf.thumbnailLink;
+                  existing.tags = parseTagString([...(existing.tags || []), ...autoTags]);
+                }
+              }
+            } else {
+              const existing = art.items.find(x => x.driveId === child.id);
+              const autoTags = parseTagString([art.name, ...extractRawDriveMetadataTags(child)]);
+              if (!existing) {
+                art.items.push({
+                  id: uid('img'),
+                  title: child.name,
+                  driveId: child.id,
+                  mimeType: child.mimeType,
+                  size: child.size,
+                  thumbnailLink: child.thumbnailLink || '',
+                  tags: autoTags,
+                  favorite: false,
+                  createdAt: child.createdTime || new Date().toISOString()
+                });
+              } else {
+                if (child.thumbnailLink) existing.thumbnailLink = child.thumbnailLink;
+                existing.tags = parseTagString([...(existing.tags || []), ...autoTags]);
+              }
+            }
+          }
+        }
+
+        // 2. SECCIÓN 2 (Comics / Álbumes)
+        for (const art of state.catalog.comics) {
+          if (!art.driveId) art.driveId = await findOrCreateDriveFolder(art.name, comicsId);
+          for (const ch of art.chapters) {
+            if (!ch.driveId) ch.driveId = await findOrCreateDriveFolder(ch.name, art.driveId);
+          }
+        }
+
+        const driveComicArtists = await listAllDriveChildren(comicsId);
+        for (const dca of driveComicArtists) {
+          if (dca.mimeType !== 'application/vnd.google-apps.folder') continue;
+          let art = state.catalog.comics.find(a => a.driveId === dca.id || a.name.toLowerCase() === dca.name.toLowerCase());
+          if (!art) {
+            art = { id: uid('com_art'), name: dca.name, driveId: dca.id, links: ['', '', '', ''], chapters: [] };
+            state.catalog.comics.push(art);
+          } else {
+            art.driveId = dca.id;
+          }
+          const chapFolders = await listAllDriveChildren(dca.id);
+          for (const cf of chapFolders) {
+            if (cf.mimeType !== 'application/vnd.google-apps.folder') continue;
+            let ch = art.chapters.find(c => c.driveId === cf.id || c.name.toLowerCase() === cf.name.toLowerCase());
+            if (!ch) {
+              ch = { id: uid('chap'), name: cf.name, driveId: cf.id, tags: parseTagString([art.name, cf.name]), pages: [] };
+              art.chapters.push(ch);
+            } else {
+              ch.driveId = cf.id;
+            }
+            const pages = await listAllDriveChildren(cf.id);
+            for (const pf of pages) {
+              if (pf.mimeType === 'application/vnd.google-apps.folder') continue;
+              const existing = ch.pages.find(p => p.driveId === pf.id);
+              const autoTags = parseTagString([art.name, ch.name, ...extractRawDriveMetadataTags(pf)]);
+              if (!existing) {
+                ch.pages.push({
+                  id: uid('pg'),
+                  title: pf.name,
+                  driveId: pf.id,
+                  mimeType: pf.mimeType,
+                  size: pf.size,
+                  thumbnailLink: pf.thumbnailLink || '',
+                  tags: autoTags,
+                  favorite: false
+                });
+              } else {
+                if (pf.thumbnailLink) existing.thumbnailLink = pf.thumbnailLink;
+                existing.tags = parseTagString([...(existing.tags || []), ...autoTags]);
+              }
+            }
+          }
+        }
+
+        // 3. SECCIÓN 3 (Historia / Documentos)
+        for (const art of state.catalog.historia) {
+          if (!art.driveId) art.driveId = await findOrCreateDriveFolder(art.name, historiaId);
+        }
+        const driveHistArtists = await listAllDriveChildren(historiaId);
+        for (const dha of driveHistArtists) {
+          if (dha.mimeType !== 'application/vnd.google-apps.folder') continue;
+          let art = state.catalog.historia.find(a => a.driveId === dha.id || a.name.toLowerCase() === dha.name.toLowerCase());
+          if (!art) {
+            art = { id: uid('his_art'), name: dha.name, driveId: dha.id, links: ['', '', '', ''], docs: [] };
+            state.catalog.historia.push(art);
+          } else {
+            art.driveId = dha.id;
+          }
+          const docs = await listAllDriveChildren(dha.id);
+          for (const df of docs) {
+            if (df.mimeType === 'application/vnd.google-apps.folder') continue;
+            const existing = art.docs.find(d => d.driveId === df.id);
+            const autoTags = parseTagString([art.name, ...extractRawDriveMetadataTags(df)]);
+            if (!existing) {
+              art.docs.push({
+                id: uid('doc'),
+                title: df.name,
+                driveId: df.id,
+                mimeType: df.mimeType,
+                size: df.size,
+                thumbnailLink: df.thumbnailLink || '',
+                tags: autoTags,
+                favorite: false
+              });
+            } else {
+              if (df.thumbnailLink) existing.thumbnailLink = df.thumbnailLink;
+              existing.tags = parseTagString([...(existing.tags || []), ...autoTags]);
+            }
+          }
+        }
+
+        saveLocalData(true);
+        renderAll();
+        showToast('¡Carpetas sincronizadas entre App y Drive!', 'success');
+      } catch (e) {
+        console.error(e);
+        showToast('Error al sincronizar carpetas: ' + e.message, 'error');
+      }
+    }
+
+    // =========================================================
+    // NAVEGACIÓN, MODOS DE VISTA Y RENDERIZADO PRINCIPAL
+    // =========================================================
+    function selectSection(sec) {
+      state.section = sec;
+      state.currentArtistId = null;
+      state.currentSubfolderId = null;
+      state.page = 1;
+      state.bulkSelectMode = false;
+      state.selectedIds.clear();
+      toggleSidebar(false);
+
+      ['historia', 'comics', 'artistas', 'favoritos', 'tags', 'drive', 'duplicados'].forEach(k => {
+        const btn = document.getElementById(`nav-${k}`);
+        if (!btn) return;
+        if (k === sec) {
+          btn.className = 'w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 text-white shadow-lg shadow-indigo-600/25 transition';
+        } else {
+          btn.className = 'w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800/80 transition';
+        }
+      });
+
+      if (sec === 'drive' && state.drive.connected && state.drive.items.length === 0) {
+        loadDriveBrowserFolder(state.drive.currentFolderId || 'root');
+      }
+      renderAll();
+    }
+
+    function updateModeButtonsUI() {
+      const mBtn = document.getElementById('mosaic-mode-btn');
+      const mLbl = document.getElementById('mosaic-mode-label');
+      if (mBtn && mLbl) {
+        if (state.mosaicMode) {
+          mLbl.textContent = 'Mosaico ON';
+          mBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500 text-xs font-semibold text-emerald-200 transition';
+        } else {
+          mLbl.textContent = 'Mosaico';
+          mBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-medium text-slate-200 hover:bg-slate-800 transition';
+        }
+      }
+
+      const tBtn = document.getElementById('thumb-fit-btn');
+      const tLbl = document.getElementById('thumb-fit-label');
+      if (tBtn && tLbl) {
+        if (state.fullThumbMode) {
+          tLbl.textContent = 'Completa';
+          tBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600/25 border border-indigo-500 text-xs font-semibold text-indigo-200 transition';
+        } else {
+          tLbl.textContent = 'Recorte';
+          tBtn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 text-xs font-medium text-slate-200 hover:bg-slate-800 transition';
+        }
+      }
+
+      const grid = document.getElementById('main-grid');
+      if (grid) {
+        if (state.mosaicMode) {
+          grid.className = 'grid grid-cols-4 sm:grid-cols-5 gap-0.5 grid-flow-dense';
+        } else {
+          grid.className = 'grid grid-cols-3 sm:grid-cols-5 gap-2.5 grid-flow-dense';
+        }
+      }
+    }
+
+    function toggleMosaicMode() {
+      state.mosaicMode = !state.mosaicMode;
+      try { localStorage.setItem('boveda_pro_mosaic_mode', state.mosaicMode ? '1' : '0'); } catch (e) {}
+      if (!state.mosaicMode && state.selectedIds.size === 0) state.bulkSelectMode = false;
+      updateModeButtonsUI();
+      renderAll();
+      showToast(state.mosaicMode ? '🧩 Modo Mosaico: toca la imagen para seleccionar y el título inferior para abrir' : '📁 Vista de tarjetas normal', 'info');
+    }
+
+    function toggleFullThumbMode() {
+      state.fullThumbMode = !state.fullThumbMode;
+      try { localStorage.setItem('boveda_pro_full_thumb_mode', state.fullThumbMode ? '1' : '0'); } catch (e) {}
+      updateModeButtonsUI();
+      renderAll();
+    }
+
+    function handleAdaptiveImageLoad(imgEl, cardId) {
+      if (!imgEl) return;
+      imgEl.classList.remove('opacity-0');
+      if (!state.fullThumbMode || state.mosaicMode) return;
+      const card = document.getElementById(cardId);
+      if (!card) return;
+      const w = imgEl.naturalWidth || 1;
+      const h = imgEl.naturalHeight || 1;
+      const ratio = w / h;
+      card.classList.remove('row-span-2', 'col-span-2', 'aspect-square', 'aspect-[1/2]', 'aspect-[2/1]');
+      if (ratio <= 0.72) {
+        card.classList.add('row-span-2', 'aspect-[1/2]');
+      } else if (ratio >= 1.38) {
+        card.classList.add('col-span-2', 'aspect-[2/1]');
+      } else {
+        card.classList.add('aspect-square');
+      }
+    }
+
+    function updateSidebarCounts() {
+      document.getElementById('count-historia').textContent = state.catalog.historia.length;
+      document.getElementById('count-comics').textContent = state.catalog.comics.length;
+      document.getElementById('count-artistas').textContent = state.catalog.artistas.length;
+
+      let favCount = 0;
+      const tagSet = new Set();
+      state.catalog.artistas.forEach(a => {
+        a.items.forEach(i => { if (i.favorite) favCount++; (i.tags || []).forEach(t => tagSet.add(t)); });
+        a.folders.forEach(f => f.items.forEach(i => { if (i.favorite) favCount++; (i.tags || []).forEach(t => tagSet.add(t)); }));
+      });
+      state.catalog.comics.forEach(a => a.chapters.forEach(c => c.pages.forEach(p => { if (p.favorite) favCount++; (p.tags || []).forEach(t => tagSet.add(t)); })));
+      state.catalog.historia.forEach(a => a.docs.forEach(d => { if (d.favorite) favCount++; (d.tags || []).forEach(t => tagSet.add(t)); }));
+
+      document.getElementById('count-favoritos').textContent = favCount;
+      document.getElementById('count-tags').textContent = tagSet.size;
+    }
+
+    function renderQuickTagsBar() {
+      const bar = document.getElementById('quick-tags-bar');
+      if (!bar) return;
+      const counts = new Map();
+      const addTags = (tags) => (tags || []).forEach(t => {
+        const clean = normalizeTag(t);
+        if (clean) counts.set(clean, (counts.get(clean) || 0) + 1);
+      });
+      state.catalog.artistas.forEach(a => {
+        addTags([a.name]);
+        a.items.forEach(i => addTags(i.tags));
+        a.folders.forEach(f => { addTags([f.name]); f.items.forEach(i => addTags(i.tags)); });
+      });
+      state.catalog.comics.forEach(a => a.chapters.forEach(c => c.pages.forEach(p => addTags(p.tags))));
+      state.catalog.historia.forEach(a => a.docs.forEach(d => addTags(d.tags)));
+
+      const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 30);
+      if (sorted.length === 0) {
+        bar.innerHTML = `<span class="text-[11px] text-slate-500">Sin etiquetas todavía</span>`;
+        return;
+      }
+      bar.innerHTML = sorted.map(([tag, cnt]) => {
+        const active = state.activeTagFilter === tag;
+        return `<button onclick="toggleTagFilter('${escapeHtml(tag)}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-900 border-slate-700/80 text-slate-300 hover:bg-slate-800'}">#${escapeHtml(tag)} <span class="opacity-60">${cnt}</span></button>`;
+      }).join('');
+    }
+
+    function toggleTagFilter(tag) {
+      state.activeTagFilter = state.activeTagFilter === tag ? null : tag;
+      state.page = 1;
+      renderAll();
+    }
+
+    function handleGlobalSearchInput(val) {
+      state.searchQuery = val.trim();
+      const clr = document.getElementById('clear-search-btn');
+      if (clr) clr.classList.toggle('hidden', !state.searchQuery);
+      state.page = 1;
+      renderAll();
+    }
+
+    function clearUnifiedTagSearch() {
+      state.searchQuery = '';
+      state.activeTagFilter = null;
+      const inp = document.getElementById('global-search-input');
+      if (inp) inp.value = '';
+      const clr = document.getElementById('clear-search-btn');
+      if (clr) clr.classList.add('hidden');
+      renderAll();
+    }
+
+    function runDeepUnifiedTagSearch() {
+      const inp = document.getElementById('global-search-input');
+      if (inp) state.searchQuery = inp.value.trim();
+      state.section = 'tags';
+      state.page = 1;
+      renderAll();
+    }
+
+    function renderAll() {
+      applySectionLabelsToDOM();
+      updateModeButtonsUI();
+      updateSidebarCounts();
+      renderQuickTagsBar();
+      renderBulkActionBar();
+
+      const linksBanner = document.getElementById('artist-links-banner');
+      linksBanner.classList.add('hidden');
+      linksBanner.innerHTML = '';
+
+      if (state.section === 'artistas' || state.section === 'comics' || state.section === 'historia') {
+        renderCollectionView();
+      } else if (state.section === 'favoritos') {
+        renderFavoritesView();
+      } else if (state.section === 'tags') {
+        renderTagsSearchView();
+      } else if (state.section === 'drive') {
+        renderDriveBrowserView();
+      } else if (state.section === 'duplicados') {
+        renderDuplicatesView();
+      }
+    }
+
+    // =========================================================
+    // RENDERIZADO DE COLECCIONES (CON NOMBRES PERSONALIZABLES)
+    // =========================================================
+    function getArtistPreviewCover(sec, artist) {
+      if (sec === 'artistas') {
+        if (artist.items.length > 0) return artist.items[0];
+        for (const f of artist.folders) {
+          if (f.items.length > 0) return f.items[0];
+        }
+      } else if (sec === 'comics') {
+        for (const c of artist.chapters) {
+          if (c.pages.length > 0) return c.pages[0];
+        }
+      } else if (sec === 'historia') {
+        if (artist.docs.length > 0) return artist.docs[0];
+      }
+      return null;
+    }
+
+    function renderArtistLinksBanner(sec, artist) {
+      const banner = document.getElementById('artist-links-banner');
+      const validLinks = (artist.links || []).map((u, idx) => ({ u: (u || '').trim(), idx })).filter(x => x.u);
+      if (validLinks.length === 0) return;
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 p-2.5 rounded-2xl bg-slate-900/90 border border-slate-800">
+          <span class="text-[11px] font-semibold text-slate-400">🔗 Enlaces de ${escapeHtml(artist.name)}:</span>
+          ${validLinks.map(({ u, idx }) => {
+            const href = /^https?:\/\//i.test(u) ? u : 'https://' + u;
+            return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-xs font-semibold text-indigo-300 transition">🌐 Link ${idx + 1}</a>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderCollectionView() {
+      const sec = state.section;
+      const meta = getSecMeta(sec);
+      const bc = document.getElementById('breadcrumb-bar');
+      const ctxBar = document.getElementById('context-actions-bar');
+      const grid = document.getElementById('main-grid');
+      const empty = document.getElementById('empty-state');
+
+      const secHeader = `${meta.icon} ${escapeHtml(meta.name)}`;
+      const list = state.catalog[sec];
+      const artist = state.currentArtistId ? list.find(a => a.id === state.currentArtistId) : null;
+
+      // NIVEL 1: LISTA DE COLECCIONES / ARTISTAS (TARJETAS EL DOBLE DE ALTAS 1:2)
+      if (!artist) {
+        bc.innerHTML = `<span>${secHeader}</span>`;
+        ctxBar.innerHTML = `
+          <button onclick="openCreateArtistModal('${sec}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow">+ Nuevo ${escapeHtml(meta.itemSingular)}</button>
+        `;
+
+        let filtered = list.filter(a => {
+          if (state.searchQuery && !a.name.toLowerCase().includes(state.searchQuery.toLowerCase())) return false;
+          if (state.activeTagFilter && normalizeTag(a.name) !== state.activeTagFilter) return false;
+          return true;
+        });
+
+        if (state.sortBy === 'name_asc') filtered.sort((a, b) => a.name.localeCompare(b.name));
+        else if (state.sortBy === 'name_desc') filtered.sort((a, b) => b.name.localeCompare(a.name));
+
+        const paged = applyPagination(filtered);
+        if (paged.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = paged.map(art => {
+          const cover = getArtistPreviewCover(sec, art);
+          const thumbUrl = getDriveThumbUrl(cover);
+          const count = sec === 'artistas'
+            ? art.items.length + art.folders.reduce((acc, f) => acc + f.items.length, 0)
+            : sec === 'comics'
+              ? art.chapters.reduce((acc, c) => acc + c.pages.length, 0)
+              : art.docs.length;
+          const subLabel = sec === 'artistas'
+            ? `${art.folders.length} carpetas • ${count} imgs`
+            : sec === 'comics'
+              ? `${art.chapters.length} ${getSecMeta('comics').name.toLowerCase()} • ${count} págs`
+              : `${count} archivos`;
+
+          return `
+            <div onclick="openArtist('${art.id}')" class="group relative aspect-[1/2] bg-slate-900 ${state.mosaicMode ? 'rounded-none' : 'rounded-2xl border border-slate-800 hover:border-indigo-500/60'} overflow-hidden cursor-pointer card-hover">
+              ${thumbUrl ? `<img src="${escapeHtml(thumbUrl)}" data-drive-id="${escapeHtml(cover?.driveId || '')}" referrerPolicy="no-referrer" onload="this.classList.remove('opacity-0')" onerror="resolveDriveImgFallback(this, this.dataset.driveId)" class="w-full h-full object-cover opacity-0 transition-opacity duration-200" />` : `<div class="w-full h-full flex items-center justify-center text-4xl text-slate-700">${meta.icon}</div>`}
+              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-10 pb-2 px-2.5">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(art.name)}</p>
+                <div class="flex items-center justify-between gap-1 mt-1">
+                  <span class="text-[10px] text-slate-300 truncate">${subLabel}</span>
+                  <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                    <button onclick="openEditArtistModal('${sec}', '${art.id}')" class="p-1 rounded-lg bg-slate-800/90 hover:bg-indigo-600 text-[11px]" title="Editar y links">✏️</button>
+                    <button onclick="deleteArtist('${sec}', '${art.id}')" class="p-1 rounded-lg bg-slate-800/90 hover:bg-rose-600 text-[11px]" title="Eliminar">🗑️</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      // NIVEL 2: DENTRO DE UN ELEMENTO DE COLECCIÓN
+      renderArtistLinksBanner(sec, artist);
+
+      if (sec === 'artistas') {
+        const subfolder = state.currentSubfolderId ? artist.folders.find(f => f.id === state.currentSubfolderId) : null;
+        bc.innerHTML = `
+          <button onclick="state.currentArtistId=null; state.currentSubfolderId=null; renderAll();" class="text-indigo-400 hover:underline">${secHeader}</button>
+          <span class="text-slate-600">/</span>
+          <button onclick="state.currentSubfolderId=null; renderAll();" class="${subfolder ? 'text-indigo-400 hover:underline' : 'text-white'} truncate">${escapeHtml(artist.name)}</button>
+          ${subfolder ? `<span class="text-slate-600">/</span><span class="text-white truncate">📁 ${escapeHtml(subfolder.name)}</span>` : ''}
+        `;
+
+        ctxBar.innerHTML = `
+          <button onclick="openEditArtistModal('artistas', '${artist.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✏️ Editar / Links</button>
+          <button onclick="toggleBulkSelectMode()" class="px-2.5 py-1.5 rounded-xl ${state.bulkSelectMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-200'} text-xs font-semibold">☑️ Seleccionar / 📁 Mover</button>
+          ${!subfolder ? `<button onclick="openCreateArtistSubfolderModal('${artist.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">+ Nueva Carpeta</button>` : ''}
+          <button onclick="openUploadFilesModal('artistas', '${artist.id}', '${subfolder ? subfolder.id : ''}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">+ Subir Imágenes</button>
+        `;
+
+        const entries = [];
+        if (!subfolder) {
+          artist.folders.forEach(f => entries.push({ kind: 'folder', data: f }));
+          artist.items.forEach(it => entries.push({ kind: 'item', data: it }));
+        } else {
+          subfolder.items.forEach(it => entries.push({ kind: 'item', data: it }));
+        }
+
+        const filtered = entries.filter(e => {
+          const name = e.kind === 'folder' ? e.data.name : e.data.title;
+          if (state.searchQuery && !name.toLowerCase().includes(state.searchQuery.toLowerCase()) && !(e.data.tags || []).some(t => t.includes(state.searchQuery.toLowerCase()))) return false;
+          if (state.activeTagFilter && !(e.data.tags || []).includes(state.activeTagFilter) && normalizeTag(name) !== state.activeTagFilter) return false;
+          return true;
+        });
+
+        const paged = applyPagination(filtered);
+        if (paged.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        const visibleItemsOnly = paged.filter(x => x.kind === 'item').map(x => x.data);
+        state.lightbox.items = visibleItemsOnly;
+
+        grid.innerHTML = paged.map(entry => {
+          if (entry.kind === 'folder') {
+            const f = entry.data;
+            const cover = f.items[0] || null;
+            const thumbUrl = getDriveThumbUrl(cover);
+            return renderUnifiedCard({
+              id: f.id,
+              title: `📁 ${f.name}`,
+              subtitle: `${f.items.length} imágenes`,
+              thumbUrl,
+              driveId: cover?.driveId || '',
+              tags: f.tags,
+              isFolder: true,
+              onOpenCall: `openArtistSubfolder('${f.id}')`,
+              onMoveCall: `openMoveArtistFolderModal('${artist.id}', '${f.id}')`,
+              onEditCall: `openRenameArtistSubfolderModal('${artist.id}', '${f.id}')`,
+              onDeleteCall: `deleteArtistSubfolder('${artist.id}', '${f.id}')`
+            });
+          } else {
+            const it = entry.data;
+            const lbIdx = visibleItemsOnly.findIndex(x => x.id === it.id);
+            return renderUnifiedCard({
+              id: it.id,
+              title: it.title,
+              subtitle: formatBytes(it.size),
+              thumbUrl: getDriveThumbUrl(it),
+              driveId: it.driveId || '',
+              tags: it.tags,
+              favorite: it.favorite,
+              onOpenCall: `openLightboxFromSection('artistas', '${artist.id}', '${subfolder ? subfolder.id : ''}', ${lbIdx})`,
+              onFavCall: `toggleItemFavorite('artistas', '${artist.id}', '${subfolder ? subfolder.id : ''}', '${it.id}')`,
+              onEditCall: `openEditItemTagsModal('artistas', '${artist.id}', '${subfolder ? subfolder.id : ''}', '${it.id}')`,
+              onMoveCall: `openMoveItemsModal(['${it.id}'])`,
+              onDeleteCall: `deleteCatalogItem('artistas', '${artist.id}', '${subfolder ? subfolder.id : ''}', '${it.id}')`
+            });
+          }
+        }).join('');
+        return;
+      }
+
+      if (sec === 'comics') {
+        const chapter = state.currentSubfolderId ? artist.chapters.find(c => c.id === state.currentSubfolderId) : null;
+        bc.innerHTML = `
+          <button onclick="state.currentArtistId=null; state.currentSubfolderId=null; renderAll();" class="text-indigo-400 hover:underline">${secHeader}</button>
+          <span class="text-slate-600">/</span>
+          <button onclick="state.currentSubfolderId=null; renderAll();" class="${chapter ? 'text-indigo-400 hover:underline' : 'text-white'} truncate">${escapeHtml(artist.name)}</button>
+          ${chapter ? `<span class="text-slate-600">/</span><span class="text-white truncate">${meta.icon} ${escapeHtml(chapter.name)}</span>` : ''}
+        `;
+
+        ctxBar.innerHTML = `
+          <button onclick="openEditArtistModal('comics', '${artist.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✏️ Editar / Links</button>
+          <button onclick="toggleBulkSelectMode()" class="px-2.5 py-1.5 rounded-xl ${state.bulkSelectMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-200'} text-xs font-semibold">☑️ Seleccionar / 📁 Mover</button>
+          ${!chapter
+            ? `<button onclick="openCreateComicChapterModal('${artist.id}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">+ Nuevo Capítulo</button>`
+            : `<button onclick="openUploadFilesModal('comics', '${artist.id}', '${chapter.id}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">+ Subir Páginas</button>`}
+        `;
+
+        if (!chapter) {
+          const paged = applyPagination(artist.chapters);
+          if (paged.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+          empty.classList.add('hidden');
+          grid.innerHTML = paged.map(ch => {
+            const cover = ch.pages[0] || null;
+            return renderUnifiedCard({
+              id: ch.id,
+              title: `${meta.icon} ${ch.name}`,
+              subtitle: `${ch.pages.length} páginas`,
+              thumbUrl: getDriveThumbUrl(cover),
+              driveId: cover?.driveId || '',
+              tags: ch.tags,
+              isFolder: true,
+              onOpenCall: `openArtistSubfolder('${ch.id}')`,
+              onEditCall: `openRenameComicChapterModal('${artist.id}', '${ch.id}')`,
+              onMoveCall: `openMoveComicModal('${artist.id}', '${ch.id}')`,
+              onDeleteCall: `deleteComicChapter('${artist.id}', '${ch.id}')`
+            });
+          }).join('');
+        } else {
+          const paged = applyPagination(chapter.pages);
+          if (paged.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+          empty.classList.add('hidden');
+          grid.innerHTML = paged.map((pg, idx) => renderUnifiedCard({
+            id: pg.id,
+            title: pg.title,
+            subtitle: `Pág. ${idx + 1}`,
+            thumbUrl: getDriveThumbUrl(pg),
+            driveId: pg.driveId || '',
+            tags: pg.tags,
+            favorite: pg.favorite,
+            onOpenCall: `openLightboxFromSection('comics', '${artist.id}', '${chapter.id}', ${idx})`,
+            onFavCall: `toggleItemFavorite('comics', '${artist.id}', '${chapter.id}', '${pg.id}')`,
+            onEditCall: `openEditItemTagsModal('comics', '${artist.id}', '${chapter.id}', '${pg.id}')`,
+            onMoveCall: `openMoveItemsModal(['${pg.id}'])`,
+            onDeleteCall: `deleteCatalogItem('comics', '${artist.id}', '${chapter.id}', '${pg.id}')`
+          })).join('');
+        }
+        return;
+      }
+
+      if (sec === 'historia') {
+        bc.innerHTML = `
+          <button onclick="state.currentArtistId=null; renderAll();" class="text-indigo-400 hover:underline">${secHeader}</button>
+          <span class="text-slate-600">/</span>
+          <span class="text-white truncate">${escapeHtml(artist.name)}</span>
+        `;
+        ctxBar.innerHTML = `
+          <button onclick="openEditArtistModal('historia', '${artist.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✏️ Editar / Links</button>
+          <button onclick="openUploadFilesModal('historia', '${artist.id}', '')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">+ Subir PDF / Documento</button>
+        `;
+
+        const paged = applyPagination(artist.docs);
+        if (paged.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+        empty.classList.add('hidden');
+
+        grid.innerHTML = paged.map(doc => {
+          const isPdf = (doc.mimeType || '').includes('pdf') || /\.pdf$/i.test(doc.title);
+          const cachedCover = pdfCoverCache.get(doc.driveId || doc.id);
+          return renderUnifiedCard({
+            id: doc.id,
+            title: doc.title,
+            subtitle: isPdf ? '📄 PDF' : '📝 Documento',
+            thumbUrl: cachedCover || getDriveThumbUrl(doc),
+            driveId: doc.driveId || '',
+            isPdfCover: isPdf && !cachedCover,
+            tags: doc.tags,
+            favorite: doc.favorite,
+            onOpenCall: `openStoryViewerById('${artist.id}', '${doc.id}')`,
+            onFavCall: `toggleItemFavorite('historia', '${artist.id}', '', '${doc.id}')`,
+            onEditCall: `openEditItemTagsModal('historia', '${artist.id}', '', '${doc.id}')`,
+            onMoveCall: `openMoveItemsModal(['${doc.id}'])`,
+            onDeleteCall: `deleteCatalogItem('historia', '${artist.id}', '', '${doc.id}')`
+          });
+        }).join('');
+        hydratePdfFirstPageCovers();
+      }
+    }
+
+    // =========================================================
+    // TARJETA UNIFICADA (DATOS SOMBREADOS DENTRO + MODO MOSAICO)
+    // =========================================================
+    function renderUnifiedCard(opts) {
+      const cardDomId = `card_${opts.id}`;
+      const isSelected = state.selectedIds.has(opts.id);
+      const tagsHtml = (opts.tags || []).slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded bg-slate-900/90 border border-white/10 text-[9px] text-indigo-300 truncate">#${escapeHtml(t)}</span>`).join('');
+
+      if (state.mosaicMode) {
+        return `
+          <div id="${cardDomId}" class="relative aspect-square bg-slate-950 overflow-hidden select-none ${isSelected ? 'ring-2 ring-inset ring-emerald-400' : ''}">
+            <div onclick="toggleItemSelection('${opts.id}')" class="w-full h-full cursor-pointer">
+              ${opts.thumbUrl
+                ? `<img src="${escapeHtml(opts.thumbUrl)}" data-drive-id="${escapeHtml(opts.driveId || '')}" data-pdf-cover="${opts.isPdfCover ? '1' : ''}" referrerPolicy="no-referrer" onload="handleAdaptiveImageLoad(this, '${cardDomId}')" onerror="resolveDriveImgFallback(this, this.dataset.driveId)" class="w-full h-full object-cover opacity-0 transition-all duration-150 ${isSelected ? 'opacity-70 scale-95' : ''}" />`
+                : `<div class="w-full h-full flex items-center justify-center text-2xl text-slate-600">${opts.isFolder ? '📁' : '🖼️'}</div>`}
+            </div>
+            ${isSelected ? `<div onclick="toggleItemSelection('${opts.id}')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow cursor-pointer">✓</div>` : ''}
+            <div onclick="${opts.onOpenCall}" class="absolute inset-x-0 bottom-0 bg-black/80 hover:bg-indigo-950/95 backdrop-blur-[2px] px-1.5 py-1.5 text-center cursor-pointer transition">
+              <p class="text-[11px] font-semibold text-white truncate">${escapeHtml(opts.title)} ${opts.subtitle ? `<span class="text-[10px] text-slate-300 font-normal">${escapeHtml(opts.subtitle)}</span>` : ''}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      const wrapperShape = state.fullThumbMode ? 'aspect-square min-h-[150px]' : 'aspect-square';
+      return `
+        <div id="${cardDomId}" class="group relative ${wrapperShape} bg-slate-950 rounded-2xl border ${isSelected ? 'border-indigo-400 ring-2 ring-indigo-500/50' : 'border-slate-800/90 hover:border-indigo-500/50'} overflow-hidden card-hover">
+          <div onclick="${state.bulkSelectMode ? `toggleItemSelection('${opts.id}')` : opts.onOpenCall}" class="w-full h-full cursor-pointer">
+            ${opts.thumbUrl
+              ? `<img src="${escapeHtml(opts.thumbUrl)}" data-drive-id="${escapeHtml(opts.driveId || '')}" data-pdf-cover="${opts.isPdfCover ? '1' : ''}" referrerPolicy="no-referrer" onload="handleAdaptiveImageLoad(this, '${cardDomId}')" onerror="resolveDriveImgFallback(this, this.dataset.driveId)" class="w-full h-full object-cover opacity-0 transition-opacity duration-200" />`
+              : `<div class="w-full h-full flex items-center justify-center text-3xl text-slate-600">${opts.isFolder ? '📁' : '🖼️'}</div>`}
+          </div>
+
+          <button onclick="event.stopPropagation(); toggleItemSelection('${opts.id}')" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-xl ${isSelected ? 'bg-indigo-600 text-white' : 'bg-black/60 text-slate-200 hover:bg-black/85'} border border-white/15 text-xs flex items-center justify-center shadow">
+            ${isSelected ? '☑' : '☐'}
+          </button>
+
+          ${opts.subtitle ? `<span class="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-lg bg-black/65 text-[10px] font-medium text-slate-200">${escapeHtml(opts.subtitle)}</span>` : ''}
+
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/80 to-transparent pt-8 pb-2 px-2">
+            <p class="text-[11px] font-bold text-white truncate drop-shadow">${escapeHtml(opts.title)}</p>
+            ${tagsHtml ? `<div class="flex items-center gap-1 overflow-hidden mt-1">${tagsHtml}</div>` : ''}
+            <div class="pointer-events-auto flex items-center justify-between gap-1 mt-1.5">
+              ${opts.onFavCall ? `<button onclick="event.stopPropagation(); ${opts.onFavCall}" class="p-1 rounded-lg bg-slate-900/90 hover:bg-amber-500/30 border border-white/10 text-[11px] ${opts.favorite ? 'text-amber-400' : 'text-slate-300'}" title="Favorito">${opts.favorite ? '★' : '☆'}</button>` : '<span></span>'}
+              <div class="flex items-center gap-1">
+                ${opts.onEditCall ? `<button onclick="event.stopPropagation(); ${opts.onEditCall}" class="p-1 rounded-lg bg-slate-900/90 hover:bg-indigo-600 border border-white/10 text-[11px]" title="Editar nombre / tags">🏷️</button>` : ''}
+                ${opts.onMoveCall ? `<button onclick="event.stopPropagation(); ${opts.onMoveCall}" class="p-1 rounded-lg bg-slate-900/90 hover:bg-amber-600 border border-white/10 text-[11px]" title="Mover">📁</button>` : ''}
+                ${opts.onDeleteCall ? `<button onclick="event.stopPropagation(); ${opts.onDeleteCall}" class="p-1 rounded-lg bg-slate-900/90 hover:bg-rose-600 border border-white/10 text-[11px]" title="Eliminar">🗑️</button>` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // PAGINACIÓN Y SELECCIÓN EN BLOQUE
+    // =========================================================
+    function applyPagination(items) {
+      const total = items.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+      const start = (state.page - 1) * state.pageSize;
+      const slice = items.slice(start, start + state.pageSize);
+
+      const topBar = document.getElementById('pagination-top');
+      const botBar = document.getElementById('pagination-bottom');
+      if (total <= state.pageSize) {
+        topBar.innerHTML = '';
+        botBar.innerHTML = '';
+        return slice;
+      }
+
+      const html = `
+        <div class="flex items-center justify-center gap-2 text-xs">
+          <button onclick="changePage(-1)" ${state.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 disabled:opacity-40 hover:bg-slate-800">◀ Anterior</button>
+          <span class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 font-semibold text-slate-300">Página ${state.page} de ${totalPages} (${total})</span>
+          <button onclick="changePage(1)" ${state.page >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 disabled:opacity-40 hover:bg-slate-800">Siguiente ▶</button>
+        </div>
+      `;
+      topBar.innerHTML = html;
+      botBar.innerHTML = html;
+      return slice;
+    }
+
+    function changePage(delta) {
+      state.page = Math.max(1, state.page + delta);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleBulkSelectMode() {
+      state.bulkSelectMode = !state.bulkSelectMode;
+      if (!state.bulkSelectMode) state.selectedIds.clear();
+      renderAll();
+    }
+
+    function toggleItemSelection(id) {
+      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+      else state.selectedIds.add(id);
+      if (state.selectedIds.size > 0) state.bulkSelectMode = true;
+      renderAll();
+    }
+
+    function clearBulkSelection() {
+      state.selectedIds.clear();
+      state.bulkSelectMode = false;
+      renderAll();
+    }
+
+    function selectAllVisibleItems() {
+      document.querySelectorAll('#main-grid > div[id^="card_"]').forEach(el => {
+        const id = el.id.replace(/^card_/, '');
+        if (id) state.selectedIds.add(id);
+      });
+      renderAll();
+    }
+
+    function renderBulkActionBar() {
+      const bar = document.getElementById('bulk-action-bar');
+      const cnt = document.getElementById('bulk-selected-count');
+      const btns = document.getElementById('bulk-buttons-container');
+      if (state.selectedIds.size === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      cnt.textContent = `${state.selectedIds.size} seleccionados`;
+
+      if (state.section === 'drive') {
+        btns.innerHTML = `
+          <button onclick="openImportDriveSelectionToAppModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">📥 Pasar a Mi App</button>
+        `;
+      } else {
+        const idsJson = JSON.stringify(Array.from(state.selectedIds)).replace(/"/g, '&quot;');
+        btns.innerHTML = `
+          <button onclick="openMoveItemsModal(${idsJson})" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold">📁 Mover selección</button>
+          <button onclick="openBulkTagsModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">🏷️ Añadir Tags</button>
+          <button onclick="deleteBulkSelectedItems()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">🗑️ Eliminar</button>
+        `;
+      }
+    }
+
+    // =========================================================
+    // ACCIONES DE COLECCIONES, CARPETAS, RENOMBRADO Y MOVIMIENTO
+    // =========================================================
+    function openArtist(id) {
+      state.currentArtistId = id;
+      state.currentSubfolderId = null;
+      state.page = 1;
+      state.selectedIds.clear();
+      renderAll();
+    }
+
+    function openArtistSubfolder(id) {
+      state.currentSubfolderId = id;
+      state.page = 1;
+      state.selectedIds.clear();
+      renderAll();
+    }
+
+    function openCreateArtistModal(sec) {
+      const meta = getSecMeta(sec);
+      openModal(
+        `➕ Nuevo ${meta.itemSingular}`,
+        `
+          <div>
+            <label class="block font-semibold mb-1">Nombre de ${escapeHtml(meta.itemSingular)}</label>
+            <input id="new-artist-name" type="text" placeholder="Ej. Colección Principal" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div><label class="block text-[11px] text-slate-400 mb-1">🌐 Link 1</label><input id="new-artist-link-0" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" /></div>
+            <div><label class="block text-[11px] text-slate-400 mb-1">🌐 Link 2</label><input id="new-artist-link-1" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" /></div>
+            <div><label class="block text-[11px] text-slate-400 mb-1">🌐 Link 3</label><input id="new-artist-link-2" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" /></div>
+            <div><label class="block text-[11px] text-slate-400 mb-1">🌐 Link 4</label><input id="new-artist-link-3" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" /></div>
+          </div>
+        `,
+        `<button onclick="confirmCreateArtist('${sec}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">Crear</button>`
+      );
+    }
+
+    async function confirmCreateArtist(sec) {
+      const name = document.getElementById('new-artist-name')?.value.trim();
+      if (!name) return showToast('Escribe un nombre', 'warn');
+      const links = [0, 1, 2, 3].map(i => document.getElementById(`new-artist-link-${i}`)?.value.trim() || '');
+      const obj = { id: uid('art'), name, driveId: null, links };
+      if (sec === 'artistas') { obj.folders = []; obj.items = []; }
+      else if (sec === 'comics') { obj.chapters = []; }
+      else { obj.docs = []; }
+
+      state.catalog[sec].push(obj);
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast(`"${name}" creado`, 'success');
+
+      if (state.drive.connected) {
+        const roots = await ensureDriveRootStructure();
+        const parent = sec === 'artistas' ? roots.artistasId : sec === 'comics' ? roots.comicsId : roots.historiaId;
+        obj.driveId = await findOrCreateDriveFolder(name, parent);
+        saveLocalData(true);
+      }
+    }
+
+    function openEditArtistModal(sec, artistId) {
+      const art = state.catalog[sec].find(a => a.id === artistId);
+      if (!art) return;
+      const links = art.links || ['', '', '', ''];
+      openModal(
+        '✏️ Editar Nombre y Enlaces',
+        `
+          <div>
+            <label class="block font-semibold mb-1">Nombre</label>
+            <input id="edit-artist-name" type="text" value="${escapeHtml(art.name)}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${[0, 1, 2, 3].map(i => `
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">🌐 Link ${i + 1}</label>
+                <input id="edit-artist-link-${i}" type="url" value="${escapeHtml(links[i] || '')}" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white" />
+              </div>
+            `).join('')}
+          </div>
+        `,
+        `<button onclick="confirmEditArtist('${sec}', '${artistId}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold">Guardar Cambios</button>`
+      );
+    }
+
+    async function confirmEditArtist(sec, artistId) {
+      const art = state.catalog[sec].find(a => a.id === artistId);
+      if (!art) return;
+      const newName = document.getElementById('edit-artist-name')?.value.trim();
+      if (!newName) return;
+      art.name = newName;
+      art.links = [0, 1, 2, 3].map(i => document.getElementById(`edit-artist-link-${i}`)?.value.trim() || '');
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      if (art.driveId && state.drive.connected) {
+        await renameDriveFile(art.driveId, newName);
+      }
+      showToast('Actualizado', 'success');
+    }
+
+    function deleteArtist(sec, artistId) {
+      openModal(
+        '🗑️ Eliminar de la Biblioteca',
+        `<p>¿Seguro que deseas quitar este elemento de tu biblioteca local?</p>`,
+        `<button onclick="state.catalog['${sec}'] = state.catalog['${sec}'].filter(a => a.id !== '${artistId}'); saveLocalData(true); closeModal(); renderAll();" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold">Eliminar</button>`
+      );
+    }
+
+    function openCreateArtistSubfolderModal(artistId) {
+      openModal(
+        '📁 Nueva Carpeta',
+        `
+          <div>
+            <label class="block font-semibold mb-1">Nombre de la Carpeta</label>
+            <input id="new-subfolder-name" type="text" placeholder="Ej. Sketches, Comisiones, 2026..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <p class="text-[11px] text-slate-400">Todas las imágenes dentro recibirán automáticamente el tag de la colección y el de esta carpeta.</p>
+        `,
+        `<button onclick="confirmCreateArtistSubfolder('${artistId}')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold">Crear Carpeta</button>`
+      );
+    }
+
+    async function confirmCreateArtistSubfolder(artistId) {
+      const art = state.catalog.artistas.find(a => a.id === artistId);
+      const name = document.getElementById('new-subfolder-name')?.value.trim();
+      if (!art || !name) return;
+      const fld = { id: uid('fld'), name, driveId: null, tags: parseTagString([art.name, name]), items: [] };
+      art.folders.push(fld);
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast(`Carpeta "${name}" creada`, 'success');
+
+      if (state.drive.connected) {
+        if (!art.driveId) {
+          const roots = await ensureDriveRootStructure();
+          art.driveId = await findOrCreateDriveFolder(art.name, roots.artistasId);
+        }
+        fld.driveId = await findOrCreateDriveFolder(name, art.driveId);
+        saveLocalData(true);
+      }
+    }
+
+    function openRenameArtistSubfolderModal(artistId, folderId) {
+      const art = state.catalog.artistas.find(a => a.id === artistId);
+      const fld = art?.folders.find(f => f.id === folderId);
+      if (!fld) return;
+      openModal(
+        '✏️ Renombrar Carpeta',
+        `<input id="rename-fld-input" type="text" value="${escapeHtml(fld.name)}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />`,
+        `<button onclick="confirmRenameArtistSubfolder('${artistId}', '${folderId}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Guardar</button>`
+      );
+    }
+
+    async function confirmRenameArtistSubfolder(artistId, folderId) {
+      const art = state.catalog.artistas.find(a => a.id === artistId);
+      const fld = art?.folders.find(f => f.id === folderId);
+      const newName = document.getElementById('rename-fld-input')?.value.trim();
+      if (!fld || !newName) return;
+      fld.name = newName;
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      if (fld.driveId && state.drive.connected) await renameDriveFile(fld.driveId, newName);
+      showToast('Carpeta renombrada', 'success');
+    }
+
+    function deleteArtistSubfolder(artistId, folderId) {
+      const art = state.catalog.artistas.find(a => a.id === artistId);
+      if (!art) return;
+      art.folders = art.folders.filter(f => f.id !== folderId);
+      saveLocalData(true);
+      renderAll();
+      showToast('Carpeta eliminada de la app', 'info');
+    }
+
+    function openCreateComicChapterModal(artistId) {
+      openModal(
+        '💬 Nuevo Capítulo / Álbum',
+        `<input id="new-chap-name" type="text" placeholder="Título..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />`,
+        `<button onclick="confirmCreateComicChapter('${artistId}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Crear</button>`
+      );
+    }
+
+    async function confirmCreateComicChapter(artistId) {
+      const art = state.catalog.comics.find(a => a.id === artistId);
+      const name = document.getElementById('new-chap-name')?.value.trim();
+      if (!art || !name) return;
+      const ch = { id: uid('chap'), name, driveId: null, tags: parseTagString([art.name, name]), pages: [] };
+      art.chapters.push(ch);
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      if (state.drive.connected) {
+        if (!art.driveId) {
+          const roots = await ensureDriveRootStructure();
+          art.driveId = await findOrCreateDriveFolder(art.name, roots.comicsId);
+        }
+        ch.driveId = await findOrCreateDriveFolder(name, art.driveId);
+        saveLocalData(true);
+      }
+    }
+
+    function openRenameComicChapterModal(artistId, chapId) {
+      const art = state.catalog.comics.find(a => a.id === artistId);
+      const ch = art?.chapters.find(c => c.id === chapId);
+      if (!ch) return;
+      openModal(
+        '✏️ Renombrar Capítulo',
+        `<input id="rename-chap-input" type="text" value="${escapeHtml(ch.name)}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />`,
+        `<button onclick="confirmRenameComicChapter('${artistId}', '${chapId}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Guardar</button>`
+      );
+    }
+
+    async function confirmRenameComicChapter(artistId, chapId) {
+      const art = state.catalog.comics.find(a => a.id === artistId);
+      const ch = art?.chapters.find(c => c.id === chapId);
+      const newName = document.getElementById('rename-chap-input')?.value.trim();
+      if (!ch || !newName) return;
+      ch.name = newName;
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      if (ch.driveId && state.drive.connected) await renameDriveFile(ch.driveId, newName);
+    }
+
+    function deleteComicChapter(artistId, chapId) {
+      const art = state.catalog.comics.find(a => a.id === artistId);
+      if (!art) return;
+      art.chapters = art.chapters.filter(c => c.id !== chapId);
+      saveLocalData(true);
+      renderAll();
+    }
+
+    async function renameDriveFile(fileId, newName) {
+      if (!fileId || !state.drive.connected) return;
+      try {
+        await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: newName })
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // MOVER CARPETAS E IMÁGENES ENTRE COLECCIONES
+    // =========================================================
+    function openMoveArtistFolderModal(fromArtistId, folderId) {
+      const options = state.catalog.artistas
+        .filter(a => a.id !== fromArtistId)
+        .map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+      if (!options) return showToast('Crea otro elemento primero para mover la carpeta', 'warn');
+
+      openModal(
+        '📁 Mover Carpeta',
+        `
+          <label class="block font-semibold mb-1">Destino</label>
+          <select id="move-folder-target-artist" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">${options}</select>
+        `,
+        `<button onclick="confirmMoveArtistFolder('${fromArtistId}', '${folderId}')" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold">Mover Carpeta</button>`
+      );
+    }
+
+    async function confirmMoveArtistFolder(fromArtistId, folderId) {
+      const toArtistId = document.getElementById('move-folder-target-artist')?.value;
+      const fromArt = state.catalog.artistas.find(a => a.id === fromArtistId);
+      const toArt = state.catalog.artistas.find(a => a.id === toArtistId);
+      if (!fromArt || !toArt) return;
+      const idx = fromArt.folders.findIndex(f => f.id === folderId);
+      if (idx === -1) return;
+      const [fld] = fromArt.folders.splice(idx, 1);
+      toArt.folders.push(fld);
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast(`Carpeta movida a ${toArt.name}`, 'success');
+    }
+
+    function openMoveComicModal(fromArtistId, chapId) {
+      const options = state.catalog.comics
+        .filter(a => a.id !== fromArtistId)
+        .map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+      if (!options) return showToast('Crea otro elemento primero', 'warn');
+      openModal(
+        '📁 Mover Capítulo',
+        `<select id="move-comic-target" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">${options}</select>`,
+        `<button onclick="confirmMoveComic('${fromArtistId}', '${chapId}')" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold">Mover</button>`
+      );
+    }
+
+    function confirmMoveComic(fromArtistId, chapId) {
+      const toArtistId = document.getElementById('move-comic-target')?.value;
+      const fromArt = state.catalog.comics.find(a => a.id === fromArtistId);
+      const toArt = state.catalog.comics.find(a => a.id === toArtistId);
+      if (!fromArt || !toArt) return;
+      const idx = fromArt.chapters.findIndex(c => c.id === chapId);
+      if (idx === -1) return;
+      const [ch] = fromArt.chapters.splice(idx, 1);
+      toArt.chapters.push(ch);
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast(`Movido a ${toArt.name}`, 'success');
+    }
+
+    function openMoveItemsModal(itemIds) {
+      const m1 = getSecMeta('artistas');
+      const m2 = getSecMeta('comics');
+      const m3 = getSecMeta('historia');
+      const destinations = [];
+      state.catalog.artistas.forEach(a => {
+        destinations.push({ value: `artistas|${a.id}|`, label: `${m1.icon} ${a.name} (Principal)` });
+        a.folders.forEach(f => destinations.push({ value: `artistas|${a.id}|${f.id}`, label: `${m1.icon} ${a.name} / 📁 ${f.name}` }));
+      });
+      state.catalog.comics.forEach(a => {
+        a.chapters.forEach(c => destinations.push({ value: `comics|${a.id}|${c.id}`, label: `${m2.icon} ${a.name} / ${c.name}` }));
+      });
+      state.catalog.historia.forEach(a => {
+        destinations.push({ value: `historia|${a.id}|`, label: `${m3.icon} ${a.name}` });
+      });
+
+      const idsStr = JSON.stringify(itemIds).replace(/"/g, '&quot;');
+      openModal(
+        `📁 Mover ${itemIds.length} elemento(s)`,
+        `
+          <label class="block font-semibold mb-1">Selecciona destino dentro de la App</label>
+          <select id="move-items-dest-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+            ${destinations.map(d => `<option value="${escapeHtml(d.value)}">${escapeHtml(d.label)}</option>`).join('')}
+          </select>
+        `,
+        `<button onclick="confirmMoveItems(${idsStr})" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold">Mover Ahora</button>`
+      );
+    }
+
+    function extractItemById(itemId) {
+      for (const a of state.catalog.artistas) {
+        let idx = a.items.findIndex(x => x.id === itemId);
+        if (idx !== -1) return a.items.splice(idx, 1)[0];
+        for (const f of a.folders) {
+          idx = f.items.findIndex(x => x.id === itemId);
+          if (idx !== -1) return f.items.splice(idx, 1)[0];
+        }
+      }
+      for (const a of state.catalog.comics) {
+        for (const c of a.chapters) {
+          const idx = c.pages.findIndex(x => x.id === itemId);
+          if (idx !== -1) return c.pages.splice(idx, 1)[0];
+        }
+      }
+      for (const a of state.catalog.historia) {
+        const idx = a.docs.findIndex(x => x.id === itemId);
+        if (idx !== -1) return a.docs.splice(idx, 1)[0];
+      }
+      return null;
+    }
+
+    function confirmMoveItems(itemIds) {
+      const destVal = document.getElementById('move-items-dest-select')?.value;
+      if (!destVal) return;
+      const [sec, artId, subId] = destVal.split('|');
+      const art = state.catalog[sec]?.find(a => a.id === artId);
+      if (!art) return;
+
+      let moved = 0;
+      for (const id of itemIds) {
+        const item = extractItemById(id);
+        if (!item) continue;
+        if (sec === 'artistas') {
+          if (subId) {
+            const fld = art.folders.find(f => f.id === subId);
+            if (fld) fld.items.push(item);
+          } else {
+            art.items.push(item);
+          }
+        } else if (sec === 'comics') {
+          const ch = art.chapters.find(c => c.id === subId);
+          if (ch) ch.pages.push(item);
+        } else if (sec === 'historia') {
+          art.docs.push(item);
+        }
+        moved++;
+      }
+
+      state.selectedIds.clear();
+      state.bulkSelectMode = false;
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast(`${moved} elemento(s) movidos`, 'success');
+    }
+
+    // =========================================================
+    // EDICIÓN DE TAGS, FAVORITOS, SUBIDA Y BORRADO
+    // =========================================================
+    function findItemLocation(sec, artId, subId, itemId) {
+      const art = state.catalog[sec]?.find(a => a.id === artId);
+      if (!art) return null;
+      if (sec === 'artistas') {
+        const arr = subId ? art.folders.find(f => f.id === subId)?.items : art.items;
+        return arr?.find(x => x.id === itemId) || null;
+      }
+      if (sec === 'comics') {
+        const ch = art.chapters.find(c => c.id === subId);
+        return ch?.pages.find(x => x.id === itemId) || null;
+      }
+      if (sec === 'historia') {
+        return art.docs.find(x => x.id === itemId) || null;
+      }
+      return null;
+    }
+
+    function toggleItemFavorite(sec, artId, subId, itemId) {
+      const item = findItemLocation(sec, artId, subId, itemId);
+      if (!item) return;
+      item.favorite = !item.favorite;
+      saveLocalData(true);
+      renderAll();
+    }
+
+    function deleteCatalogItem(sec, artId, subId, itemId) {
+      extractItemById(itemId);
+      saveLocalData(true);
+      renderAll();
+      showToast('Elemento quitado de la app', 'info');
+    }
+
+    function deleteBulkSelectedItems() {
+      const ids = Array.from(state.selectedIds);
+      ids.forEach(id => extractItemById(id));
+      state.selectedIds.clear();
+      state.bulkSelectMode = false;
+      saveLocalData(true);
+      renderAll();
+      showToast(`${ids.length} elementos quitados`, 'info');
+    }
+
+    function openEditItemTagsModal(sec, artId, subId, itemId) {
+      const item = findItemLocation(sec, artId, subId, itemId);
+      if (!item) return;
+      openModal(
+        '🏷️ Editar Nombre y Tags',
+        `
+          <div>
+            <label class="block font-semibold mb-1">Título / Nombre de archivo</label>
+            <input id="edit-item-title" type="text" value="${escapeHtml(item.title)}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Tags (separados por coma o espacio)</label>
+            <input id="edit-item-tags" type="text" value="${escapeHtml((item.tags || []).join(', '))}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        `,
+        `<button onclick="confirmEditItemTags('${sec}', '${artId}', '${subId}', '${itemId}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Guardar</button>`
+      );
+    }
+
+    async function confirmEditItemTags(sec, artId, subId, itemId) {
+      const item = findItemLocation(sec, artId, subId, itemId);
+      if (!item) return;
+      const newTitle = document.getElementById('edit-item-title')?.value.trim();
+      const newTags = parseTagString(document.getElementById('edit-item-tags')?.value || '');
+      if (newTitle && newTitle !== item.title) {
+        item.title = newTitle;
+        if (item.driveId && state.drive.connected) await renameDriveFile(item.driveId, newTitle);
+      }
+      item.tags = newTags;
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast('Cambios guardados', 'success');
+    }
+
+    function openBulkTagsModal() {
+      openModal(
+        `🏷️ Añadir Tags a ${state.selectedIds.size} elementos`,
+        `<input id="bulk-tags-input" type="text" placeholder="Ej. referencia, color, sketch..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />`,
+        `<button onclick="confirmBulkTags()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Aplicar Tags</button>`
+      );
+    }
+
+    function confirmBulkTags() {
+      const extra = parseTagString(document.getElementById('bulk-tags-input')?.value || '');
+      if (!extra.length) return;
+      const ids = Array.from(state.selectedIds);
+      const applyToArr = (arr) => arr.forEach(it => {
+        if (ids.includes(it.id)) it.tags = parseTagString([...(it.tags || []), ...extra]);
+      });
+      state.catalog.artistas.forEach(a => { applyToArr(a.items); a.folders.forEach(f => applyToArr(f.items)); });
+      state.catalog.comics.forEach(a => a.chapters.forEach(c => applyToArr(c.pages)));
+      state.catalog.historia.forEach(a => applyToArr(a.docs));
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast('Tags añadidos', 'success');
+    }
+
+    function openUploadFilesModal(sec, artId, subId) {
+      openModal(
+        '📤 Subir Archivos a la Colección',
+        `
+          <div>
+            <label class="block font-semibold mb-1">Selecciona imágenes o PDFs</label>
+            <input id="upload-files-input" type="file" multiple accept="image/*,.pdf,.txt,.md" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-white" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Tags adicionales (opcional)</label>
+            <input id="upload-extra-tags" type="text" placeholder="Ej. proyecto, color..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        `,
+        `<button onclick="confirmUploadFiles('${sec}', '${artId}', '${subId}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Subir</button>`
+      );
+    }
+
+    async function confirmUploadFiles(sec, artId, subId) {
+      const files = document.getElementById('upload-files-input')?.files;
+      if (!files || files.length === 0) return showToast('Selecciona al menos un archivo', 'warn');
+      const extraTags = parseTagString(document.getElementById('upload-extra-tags')?.value || '');
+      const art = state.catalog[sec]?.find(a => a.id === artId);
+      if (!art) return;
+
+      closeModal();
+      showToast(`Subiendo ${files.length} archivo(s)...`, 'info');
+
+      let targetFolderDriveId = art.driveId;
+      let subObj = null;
+      if (sec === 'artistas' && subId) {
+        subObj = art.folders.find(f => f.id === subId);
+        if (subObj) targetFolderDriveId = subObj.driveId || art.driveId;
+      } else if (sec === 'comics' && subId) {
+        subObj = art.chapters.find(c => c.id === subId);
+        if (subObj) targetFolderDriveId = subObj.driveId || art.driveId;
+      }
+
+      if (state.drive.connected && !targetFolderDriveId) {
+        const roots = await ensureDriveRootStructure();
+        const rootParent = sec === 'artistas' ? roots.artistasId : sec === 'comics' ? roots.comicsId : roots.historiaId;
+        art.driveId = await findOrCreateDriveFolder(art.name, rootParent);
+        targetFolderDriveId = art.driveId;
+        if (subObj) {
+          subObj.driveId = await findOrCreateDriveFolder(subObj.name, art.driveId);
+          targetFolderDriveId = subObj.driveId;
+        }
+      }
+
+      for (const file of files) {
+        const autoTags = parseTagString([art.name, subObj ? subObj.name : '', ...extraTags]);
+        let driveId = null;
+        let thumbnailLink = '';
+        let localDataUrl = '';
+
+        if (state.drive.connected && targetFolderDriveId) {
+          const boundary = 'boveda_pro_upload_boundary';
+          const metadata = JSON.stringify({
+            name: file.name,
+            parents: [targetFolderDriveId],
+            description: autoTags.join(', ')
+          });
+          const metaPart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: ${file.type || 'application/octet-stream'}\r\n\r\n`;
+          const endPart = `\r\n--${boundary}--`;
+          const blobBody = new Blob([metaPart, file, endPart]);
+
+          const upRes = await driveApiFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,thumbnailLink', {
+            method: 'POST',
+            headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+            body: blobBody
+          });
+          if (upRes.ok) {
+            const upData = await upRes.json();
+            driveId = upData.id;
+            thumbnailLink = upData.thumbnailLink || '';
+          }
+        } else {
+          localDataUrl = await new Promise(res => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.readAsDataURL(file);
+          });
+        }
+
+        const entry = {
+          id: uid('it'),
+          title: file.name,
+          driveId,
+          mimeType: file.type,
+          size: file.size,
+          thumbnailLink,
+          localDataUrl,
+          tags: autoTags,
+          favorite: false,
+          createdAt: new Date().toISOString()
+        };
+
+        if (sec === 'artistas') {
+          if (subObj) subObj.items.push(entry);
+          else art.items.push(entry);
+        } else if (sec === 'comics' && subObj) {
+          subObj.pages.push(entry);
+        } else if (sec === 'historia') {
+          art.docs.push(entry);
+        }
+      }
+
+      saveLocalData(true);
+      renderAll();
+      showToast('Archivos añadidos correctamente', 'success');
+    }
+
+    // =========================================================
+    // FAVORITOS, BÚSQUEDA UNIFICADA POR TAGS Y DUPLICADOS
+    // =========================================================
+    function getAllCatalogItemsFlattened() {
+      const all = [];
+      state.catalog.artistas.forEach(a => {
+        a.items.forEach(i => all.push({ sec: 'artistas', artId: a.id, subId: '', item: i }));
+        a.folders.forEach(f => f.items.forEach(i => all.push({ sec: 'artistas', artId: a.id, subId: f.id, item: i })));
+      });
+      state.catalog.comics.forEach(a => a.chapters.forEach(c => c.pages.forEach(p => all.push({ sec: 'comics', artId: a.id, subId: c.id, item: p }))));
+      state.catalog.historia.forEach(a => a.docs.forEach(d => all.push({ sec: 'historia', artId: a.id, subId: '', item: d })));
+      return all;
+    }
+
+    function renderFavoritesView() {
+      document.getElementById('breadcrumb-bar').innerHTML = `<span>⭐ Favoritos</span>`;
+      document.getElementById('context-actions-bar').innerHTML = '';
+      const grid = document.getElementById('main-grid');
+      const empty = document.getElementById('empty-state');
+
+      const favs = getAllCatalogItemsFlattened().filter(x => x.item.favorite);
+      const paged = applyPagination(favs);
+      if (paged.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      state.lightbox.items = paged.map(x => x.item);
+      grid.innerHTML = paged.map((x, idx) => renderUnifiedCard({
+        id: x.item.id,
+        title: x.item.title,
+        subtitle: formatBytes(x.item.size),
+        thumbUrl: getDriveThumbUrl(x.item),
+        driveId: x.item.driveId || '',
+        tags: x.item.tags,
+        favorite: true,
+        onOpenCall: `openLightboxFromArray(${idx})`,
+        onFavCall: `toggleItemFavorite('${x.sec}', '${x.artId}', '${x.subId}', '${x.item.id}')`,
+        onEditCall: `openEditItemTagsModal('${x.sec}', '${x.artId}', '${x.subId}', '${x.item.id}')`
+      })).join('');
+    }
+
+    function renderTagsSearchView() {
+      const q = (state.activeTagFilter || state.searchQuery || '').toLowerCase();
+      document.getElementById('breadcrumb-bar').innerHTML = `<span>🏷️ Tags Unificados ${q ? `/ #${escapeHtml(q)}` : ''}</span>`;
+      document.getElementById('context-actions-bar').innerHTML = '';
+      const grid = document.getElementById('main-grid');
+      const empty = document.getElementById('empty-state');
+
+      const all = getAllCatalogItemsFlattened().filter(x => {
+        if (!q) return true;
+        return x.item.title.toLowerCase().includes(q) || (x.item.tags || []).some(t => t.includes(q));
+      });
+      const paged = applyPagination(all);
+      if (paged.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      state.lightbox.items = paged.map(x => x.item);
+      grid.innerHTML = paged.map((x, idx) => renderUnifiedCard({
+        id: x.item.id,
+        title: x.item.title,
+        subtitle: formatBytes(x.item.size),
+        thumbUrl: getDriveThumbUrl(x.item),
+        driveId: x.item.driveId || '',
+        tags: x.item.tags,
+        favorite: x.item.favorite,
+        onOpenCall: `openLightboxFromArray(${idx})`,
+        onFavCall: `toggleItemFavorite('${x.sec}', '${x.artId}', '${x.subId}', '${x.item.id}')`,
+        onEditCall: `openEditItemTagsModal('${x.sec}', '${x.artId}', '${x.subId}', '${x.item.id}')`
+      })).join('');
+    }
+
+    function renderDuplicatesView() {
+      document.getElementById('breadcrumb-bar').innerHTML = `<span>👯 Detector de Duplicados</span>`;
+      document.getElementById('context-actions-bar').innerHTML = '';
+      const grid = document.getElementById('main-grid');
+      const empty = document.getElementById('empty-state');
+
+      const seen = new Map();
+      const dups = [];
+      getAllCatalogItemsFlattened().forEach(x => {
+        const key = (x.item.driveId || x.item.title).toLowerCase();
+        if (seen.has(key)) dups.push(x);
+        else seen.set(key, x);
+      });
+
+      if (dups.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = dups.map(x => renderUnifiedCard({
+        id: x.item.id,
+        title: x.item.title,
+        subtitle: 'Duplicado',
+        thumbUrl: getDriveThumbUrl(x.item),
+        driveId: x.item.driveId || '',
+        tags: x.item.tags,
+        onOpenCall: `openLightboxFromArray(0)`,
+        onDeleteCall: `deleteCatalogItem('${x.sec}', '${x.artId}', '${x.subId}', '${x.item.id}')`
+      })).join('');
+    }
+
+    // =========================================================
+    // EXPLORADOR DE GOOGLE DRIVE
+    // =========================================================
+    async function loadDriveBrowserFolder(folderId, folderName = null) {
+      if (!state.drive.connected || !state.drive.accessToken) {
+        openDriveAuthModal();
+        return;
+      }
+      state.drive.loading = true;
+      state.drive.currentFolderId = folderId;
+      if (folderId === 'root') {
+        state.drive.breadcrumbs = [{ id: 'root', name: 'Mi Unidad' }];
+      } else if (folderName) {
+        const existIdx = state.drive.breadcrumbs.findIndex(b => b.id === folderId);
+        if (existIdx !== -1) state.drive.breadcrumbs = state.drive.breadcrumbs.slice(0, existIdx + 1);
+        else state.drive.breadcrumbs.push({ id: folderId, name: folderName });
+      }
+      renderDriveBrowserView();
+
+      try {
+        const files = await listAllDriveChildren(folderId);
+        state.drive.items = files.sort((a, b) => {
+          const af = a.mimeType === 'application/vnd.google-apps.folder' ? 0 : 1;
+          const bf = b.mimeType === 'application/vnd.google-apps.folder' ? 0 : 1;
+          if (af !== bf) return af - bf;
+          return a.name.localeCompare(b.name);
+        });
+      } catch (e) {
+        showToast('Error cargando carpeta de Drive', 'error');
+      } finally {
+        state.drive.loading = false;
+        renderDriveBrowserView();
+      }
+    }
+
+    function renderDriveBrowserView() {
+      const bc = document.getElementById('breadcrumb-bar');
+      const ctxBar = document.getElementById('context-actions-bar');
+      const grid = document.getElementById('main-grid');
+      const empty = document.getElementById('empty-state');
+
+      bc.innerHTML = state.drive.breadcrumbs.map((b, i) => `
+        ${i > 0 ? '<span class="text-slate-600">/</span>' : ''}
+        <button onclick="loadDriveBrowserFolder('${b.id}', '${escapeHtml(b.name)}')" class="${i === state.drive.breadcrumbs.length - 1 ? 'text-white' : 'text-indigo-400 hover:underline'} truncate">${i === 0 ? '📁 ' : ''}${escapeHtml(b.name)}</button>
+      `).join('');
+
+      ctxBar.innerHTML = `
+        <button onclick="toggleBulkSelectMode()" class="px-2.5 py-1.5 rounded-xl ${state.bulkSelectMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-200'} text-xs font-semibold">☑️ Seleccionar</button>
+        <button onclick="loadDriveBrowserFolder('${state.drive.currentFolderId}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">🔄 Refrescar</button>
+      `;
+
+      if (!state.drive.connected) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        document.getElementById('empty-state-title').textContent = 'Conecta Google Drive para explorar tus carpetas';
+        return;
+      }
+
+      if (state.drive.loading) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-400">Cargando contenido de Google Drive...</div>`;
+        empty.classList.add('hidden');
+        return;
+      }
+
+      const filtered = state.drive.items.filter(f => {
+        if (state.searchQuery && !f.name.toLowerCase().includes(state.searchQuery.toLowerCase())) return false;
+        return true;
+      });
+
+      const paged = applyPagination(filtered);
+      if (paged.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      const mediaFiles = paged.filter(f => f.mimeType !== 'application/vnd.google-apps.folder' && !(f.mimeType || '').includes('pdf') && !/\.pdf$/i.test(f.name));
+      state.lightbox.items = mediaFiles.map(f => ({
+        id: f.id,
+        title: f.name,
+        driveId: f.id,
+        thumbnailLink: f.thumbnailLink || '',
+        tags: extractRawDriveMetadataTags(f)
+      }));
+
+      grid.innerHTML = paged.map(f => {
+        const isFolder = f.mimeType === 'application/vnd.google-apps.folder';
+        const isPdf = (f.mimeType || '').includes('pdf') || /\.pdf$/i.test(f.name);
+        const openAction = isFolder
+          ? `loadDriveBrowserFolder('${f.id}', '${escapeHtml(f.name)}')`
+          : isPdf
+            ? `openDrivePdfDirectly('${f.id}', '${escapeHtml(f.name)}')`
+            : `openLightboxFromDriveId('${f.id}')`;
+
+        return renderUnifiedCard({
+          id: f.id,
+          title: isFolder ? `📁 ${f.name}` : f.name,
+          subtitle: isFolder ? 'Carpeta' : formatBytes(f.size),
+          thumbUrl: isFolder ? '' : (f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+$/, '=s600') : getDriveThumbUrl({ driveId: f.id })),
+          driveId: isFolder ? '' : f.id,
+          isFolder,
+          isPdfCover: isPdf && !f.thumbnailLink,
+          tags: extractRawDriveMetadataTags(f),
+          onOpenCall: openAction,
+          onEditCall: `openRenameDriveItemModal('${f.id}', '${escapeHtml(f.name)}')`,
+          onMoveCall: `state.selectedIds.clear(); state.selectedIds.add('${f.id}'); openImportDriveSelectionToAppModal();`
+        });
+      }).join('');
+    }
+
+    function openRenameDriveItemModal(fileId, currentName) {
+      openModal(
+        '✏️ Renombrar en Google Drive',
+        `<input id="rename-drive-item-input" type="text" value="${escapeHtml(currentName)}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />`,
+        `<button onclick="confirmRenameDriveItem('${fileId}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Renombrar</button>`
+      );
+    }
+
+    async function confirmRenameDriveItem(fileId) {
+      const newName = document.getElementById('rename-drive-item-input')?.value.trim();
+      if (!newName) return;
+      await renameDriveFile(fileId, newName);
+      closeModal();
+      loadDriveBrowserFolder(state.drive.currentFolderId);
+      showToast('Renombrado en Drive', 'success');
+    }
+
+    function openImportDriveSelectionToAppModal() {
+      const m1 = getSecMeta('artistas');
+      const m2 = getSecMeta('comics');
+      const m3 = getSecMeta('historia');
+      const artistOptions = state.catalog.artistas.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
+      openModal(
+        `📥 Pasar ${state.selectedIds.size} elemento(s) de Drive a Mi App`,
+        `
+          <div>
+            <label class="block font-semibold mb-1">Sección destino</label>
+            <select id="import-drive-sec" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="artistas">${m1.icon} ${escapeHtml(m1.name)}</option>
+              <option value="comics">${m2.icon} ${escapeHtml(m2.name)}</option>
+              <option value="historia">${m3.icon} ${escapeHtml(m3.name)}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Colección existente o nuevo nombre</label>
+            <select id="import-drive-artist-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white mb-2">
+              <option value="__new__">+ Crear nueva colección...</option>
+              ${artistOptions}
+            </select>
+            <input id="import-drive-new-artist" type="text" placeholder="Nombre..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        `,
+        `<button onclick="confirmImportDriveSelectionToApp()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Importar a App</button>`
+      );
+    }
+
+    async function confirmImportDriveSelectionToApp() {
+      const sec = document.getElementById('import-drive-sec')?.value || 'artistas';
+      const selArt = document.getElementById('import-drive-artist-select')?.value;
+      const newName = document.getElementById('import-drive-new-artist')?.value.trim();
+
+      let art = selArt !== '__new__' ? state.catalog[sec].find(a => a.id === selArt) : null;
+      if (!art) {
+        const finalName = newName || 'Sin Clasificar';
+        art = state.catalog[sec].find(a => a.name.toLowerCase() === finalName.toLowerCase());
+        if (!art) {
+          art = { id: uid('art'), name: finalName, driveId: null, links: ['', '', '', ''] };
+          if (sec === 'artistas') { art.folders = []; art.items = []; }
+          else if (sec === 'comics') { art.chapters = []; }
+          else { art.docs = []; }
+          state.catalog[sec].push(art);
+        }
+      }
+
+      const selectedDriveItems = state.drive.items.filter(f => state.selectedIds.has(f.id));
+      for (const f of selectedDriveItems) {
+        if (f.mimeType === 'application/vnd.google-apps.folder') {
+          const children = await listAllDriveChildren(f.id);
+          if (sec === 'artistas') {
+            const fld = { id: uid('fld'), name: f.name, driveId: f.id, tags: parseTagString([art.name, f.name]), items: [] };
+            children.filter(c => c.mimeType !== 'application/vnd.google-apps.folder').forEach(c => {
+              fld.items.push({ id: uid('img'), title: c.name, driveId: c.id, mimeType: c.mimeType, size: c.size, thumbnailLink: c.thumbnailLink || '', tags: parseTagString([art.name, f.name]) });
+            });
+            art.folders.push(fld);
+          } else if (sec === 'comics') {
+            const ch = { id: uid('chap'), name: f.name, driveId: f.id, tags: parseTagString([art.name, f.name]), pages: [] };
+            children.filter(c => c.mimeType !== 'application/vnd.google-apps.folder').forEach(c => {
+              ch.pages.push({ id: uid('pg'), title: c.name, driveId: c.id, mimeType: c.mimeType, size: c.size, thumbnailLink: c.thumbnailLink || '', tags: parseTagString([art.name, f.name]) });
+            });
+            art.chapters.push(ch);
+          }
+        } else {
+          const entry = { id: uid('it'), title: f.name, driveId: f.id, mimeType: f.mimeType, size: f.size, thumbnailLink: f.thumbnailLink || '', tags: parseTagString([art.name]) };
+          if (sec === 'artistas') art.items.push(entry);
+          else if (sec === 'historia') art.docs.push(entry);
+        }
+      }
+
+      state.selectedIds.clear();
+      state.bulkSelectMode = false;
+      saveLocalData(true);
+      closeModal();
+      renderAll();
+      showToast('Elementos añadidos a tu App', 'success');
+    }
+
+    // =========================================================
+    // VISOR TÁCTIL DE IMÁGENES (LIGHTBOX CON SWIPE Y ZOOM)
+    // =========================================================
+    function openLightboxFromSection(sec, artId, subId, idx) {
+      const art = state.catalog[sec]?.find(a => a.id === artId);
+      if (!art) return;
+      let items = [];
+      if (sec === 'artistas') {
+        items = subId ? (art.folders.find(f => f.id === subId)?.items || []) : art.items;
+      } else if (sec === 'comics') {
+        items = art.chapters.find(c => c.id === subId)?.pages || [];
+      }
+      state.lightbox.items = items;
+      state.lightbox.index = Math.max(0, idx);
+      state.lightbox.zoom = 1;
+      renderLightbox();
+    }
+
+    function openLightboxFromDriveId(driveId) {
+      const mediaFiles = (state.drive.items || []).filter(f => f.mimeType !== 'application/vnd.google-apps.folder' && !(f.mimeType || '').includes('pdf') && !/\.pdf$/i.test(f.name));
+      state.lightbox.items = mediaFiles.map(f => ({
+        id: f.id,
+        title: f.name,
+        driveId: f.id,
+        thumbnailLink: f.thumbnailLink || '',
+        tags: extractRawDriveMetadataTags(f)
+      }));
+      const idx = state.lightbox.items.findIndex(x => x.driveId === driveId || x.id === driveId);
+      state.lightbox.index = Math.max(0, idx);
+      state.lightbox.zoom = 1;
+      renderLightbox();
+    }
+
+    function openLightboxFromArray(idx) {
+      state.lightbox.index = Math.max(0, idx);
+      state.lightbox.zoom = 1;
+      renderLightbox();
+    }
+
+    function adjustLightboxZoom(delta) {
+      state.lightbox.zoom = Math.min(4, Math.max(1, +(state.lightbox.zoom + delta).toFixed(2)));
+      applyLightboxZoomStyle();
+    }
+
+    function toggleLightboxDoubleTapZoom() {
+      state.lightbox.zoom = state.lightbox.zoom > 1 ? 1 : 2.25;
+      applyLightboxZoomStyle();
+    }
+
+    function applyLightboxZoomStyle() {
+      const stage = document.getElementById('lb-stage');
+      const img = document.getElementById('lb-img');
+      const lbl = document.getElementById('lb-zoom-label');
+      if (lbl) lbl.textContent = `${Math.round(state.lightbox.zoom * 100)}%`;
+      if (!img || !stage) return;
+
+      if (state.lightbox.zoom <= 1.01) {
+        state.lightbox.zoom = 1;
+        stage.className = 'relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden touch-pan-y';
+        img.className = 'max-h-[calc(100vh-105px)] max-w-[96vw] w-auto h-auto object-contain transition-all duration-150 select-none';
+        img.style.width = '';
+        img.style.height = '';
+        img.style.maxWidth = '';
+        img.style.maxHeight = '';
+      } else {
+        stage.className = 'relative flex-1 min-h-0 w-full block overflow-auto p-2';
+        img.className = 'block mx-auto object-contain select-none';
+        img.style.maxWidth = 'none';
+        img.style.maxHeight = 'none';
+        img.style.height = 'auto';
+        img.style.width = `${Math.round(state.lightbox.zoom * 96)}vw`;
+      }
+    }
+
+    function openLightboxTagEditor() {
+      const cur = state.lightbox.items[state.lightbox.index];
+      if (!cur) return;
+      openModal(
+        '🏷️ Editar Nombre y Tags',
+        `
+          <div>
+            <label class="block font-semibold mb-1">Nombre</label>
+            <input id="lb-edit-title-inp" type="text" value="${escapeHtml(cur.title || '')}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Tags</label>
+            <input id="lb-edit-tags-inp" type="text" value="${escapeHtml((cur.tags || []).join(', '))}" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        `,
+        `<button onclick="saveLightboxTagEditor()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Guardar</button>`
+      );
+    }
+
+    async function saveLightboxTagEditor() {
+      const cur = state.lightbox.items[state.lightbox.index];
+      if (!cur) return;
+      const newTitle = document.getElementById('lb-edit-title-inp')?.value.trim();
+      const newTags = parseTagString(document.getElementById('lb-edit-tags-inp')?.value || '');
+      if (newTitle && newTitle !== cur.title) {
+        cur.title = newTitle;
+        if (cur.driveId && state.drive.connected) await renameDriveFile(cur.driveId, newTitle);
+      }
+      cur.tags = newTags;
+      saveLocalData(true);
+      closeModal();
+      renderLightbox();
+      renderAll();
+      showToast('Guardado', 'success');
+    }
+
+    function renderLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      const items = state.lightbox.items || [];
+      if (items.length === 0) return;
+      if (state.lightbox.index >= items.length) state.lightbox.index = 0;
+      if (state.lightbox.index < 0) state.lightbox.index = items.length - 1;
+
+      const cur = items[state.lightbox.index];
+      document.getElementById('lb-title').textContent = cur.title || 'Imagen';
+      document.getElementById('lb-counter').textContent = `${state.lightbox.index + 1} / ${items.length}`;
+      document.getElementById('lb-fav-btn').textContent = cur.favorite ? '★' : '☆';
+
+      applyLightboxZoomStyle();
+
+      const img = document.getElementById('lb-img');
+      img.dataset.fallbackDone = '';
+      if (cur.localDataUrl) {
+        img.src = cur.localDataUrl;
+      } else if (cur.driveId && state.drive.accessToken) {
+        img.src = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(cur.driveId)}?alt=media&access_token=${encodeURIComponent(state.drive.accessToken)}`;
+        img.onerror = () => resolveDriveImgFallback(img, cur.driveId);
+      } else {
+        img.src = getDriveThumbUrl(cur);
+      }
+
+      const footer = document.getElementById('lb-tags-footer');
+      footer.innerHTML = (cur.tags || []).map(t => `<span class="shrink-0 px-2.5 py-1 rounded-full bg-slate-800 text-xs text-indigo-300">#${escapeHtml(t)}</span>`).join('');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function navigateLightbox(delta) {
+      state.lightbox.zoom = 1;
+      state.lightbox.index += delta;
+      renderLightbox();
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleLightboxFavorite() {
+      const cur = state.lightbox.items[state.lightbox.index];
+      if (!cur) return;
+      cur.favorite = !cur.favorite;
+      document.getElementById('lb-fav-btn').textContent = cur.favorite ? '★' : '☆';
+      saveLocalData(true);
+      renderAll();
+    }
+
+    function downloadCurrentLightboxImage() {
+      const cur = state.lightbox.items[state.lightbox.index];
+      if (!cur) return;
+      const a = document.createElement('a');
+      a.href = document.getElementById('lb-img').src;
+      a.download = cur.title || 'imagen.jpg';
+      a.target = '_blank';
+      a.click();
+    }
+
+    function initLightboxTouchControls() {
+      const stage = document.getElementById('lb-stage');
+      if (!stage) return;
+      let startX = 0;
+      let startY = 0;
+      let pinchDist = 0;
+      let isPinching = false;
+
+      stage.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          isPinching = true;
+          pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        } else if (e.touches.length === 1 && !isPinching) {
+          startX = e.changedTouches[0].clientX;
+          startY = e.changedTouches[0].clientY;
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && pinchDist > 0) {
+          const newDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = newDist / pinchDist;
+          if (Math.abs(ratio - 1) > 0.04) {
+            state.lightbox.zoom = Math.min(4, Math.max(1, +(state.lightbox.zoom * ratio).toFixed(2)));
+            pinchDist = newDist;
+            applyLightboxZoomStyle();
+          }
+        }
+      }, { passive: true });
+
+      stage.addEventListener('touchend', e => {
+        if (e.touches.length > 0) return;
+        if (isPinching) {
+          isPinching = false;
+          pinchDist = 0;
+          return;
+        }
+        if (state.lightbox.zoom > 1.05) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          navigateLightbox(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      stage.addEventListener('wheel', e => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          adjustLightboxZoom(e.deltaY < 0 ? 0.25 : -0.25);
+        }
+      }, { passive: false });
+
+      window.addEventListener('keydown', e => {
+        const modal = document.getElementById('lightbox-modal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        if (e.key === 'ArrowRight') navigateLightbox(1);
+        else if (e.key === 'ArrowLeft') navigateLightbox(-1);
+        else if (e.key === '+' || e.key === '=') adjustLightboxZoom(0.5);
+        else if (e.key === '-') adjustLightboxZoom(-0.5);
+        else if (e.key === 'Escape') closeLightbox();
+      });
+    }
+
+    // =========================================================
+    // VISOR PDF INTEGRADO (PDF.JS A MÁXIMA NITIDEZ 3.5x)
+    // =========================================================
+    async function openStoryViewerById(artId, docId) {
+      const art = state.catalog.historia.find(a => a.id === artId);
+      const doc = art?.docs.find(d => d.id === docId);
+      if (!doc) return;
+      openPdfOrDocModal(doc.title, doc.driveId, doc.localDataUrl);
+    }
+
+    function openDrivePdfDirectly(driveId, title) {
+      openPdfOrDocModal(title, driveId, null);
+    }
+
+    async function openPdfOrDocModal(title, driveId, localDataUrl) {
+      const modal = document.getElementById('story-viewer-modal');
+      document.getElementById('story-viewer-title').textContent = title;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      state.pdfViewer.scale = 3.5;
+      state.pdfViewer.pageNum = 1;
+      document.getElementById('pdf-zoom-label').textContent = '350%';
+
+      try {
+        let arrayBuffer = null;
+        if (localDataUrl) {
+          const res = await fetch(localDataUrl);
+          arrayBuffer = await res.arrayBuffer();
+        } else if (driveId && state.drive.accessToken) {
+          const dlLink = document.getElementById('story-download-link');
+          if (dlLink) dlLink.href = `https://drive.google.com/file/d/${driveId}/view`;
+          const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media`);
+          arrayBuffer = await res.arrayBuffer();
+        }
+        if (!arrayBuffer || !window.pdfjsLib) return;
+
+        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+        state.pdfViewer.pdfDoc = await loadingTask.promise;
+        await renderCurrentPdfPage();
+      } catch (e) {
+        showToast('No se pudo renderizar el PDF', 'error');
+      }
+    }
+
+    async function renderCurrentPdfPage() {
+      const pdf = state.pdfViewer.pdfDoc;
+      if (!pdf || state.pdfViewer.rendering) return;
+      state.pdfViewer.rendering = true;
+      try {
+        const page = await pdf.getPage(state.pdfViewer.pageNum);
+        const viewport = page.getViewport({ scale: state.pdfViewer.scale });
+        const canvas = document.getElementById('pdf-render-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        document.getElementById('pdf-page-indicator').textContent = `Página ${state.pdfViewer.pageNum} de ${pdf.numPages}`;
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } finally {
+        state.pdfViewer.rendering = false;
+      }
+    }
+
+    function changePdfPage(delta) {
+      const pdf = state.pdfViewer.pdfDoc;
+      if (!pdf) return;
+      const next = state.pdfViewer.pageNum + delta;
+      if (next < 1 || next > pdf.numPages) return;
+      state.pdfViewer.pageNum = next;
+      renderCurrentPdfPage();
+    }
+
+    function adjustPdfZoom(delta) {
+      state.pdfViewer.scale = Math.min(4.5, Math.max(1.0, +(state.pdfViewer.scale + delta).toFixed(1)));
+      document.getElementById('pdf-zoom-label').textContent = `${Math.round(state.pdfViewer.scale * 100)}%`;
+      renderCurrentPdfPage();
+    }
+
+    function closeStoryViewer() {
+      const modal = document.getElementById('story-viewer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function hydratePdfFirstPageCovers() {
+      if (!window.pdfjsLib || !state.drive.connected || !state.drive.accessToken) return;
+      const imgs = document.querySelectorAll('img[data-pdf-cover="1"]');
+      for (const img of imgs) {
+        const driveId = img.dataset.driveId;
+        if (!driveId || pdfCoverCache.has(driveId)) continue;
+        try {
+          const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media`);
+          if (!res.ok) continue;
+          const buf = await res.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          const page = await pdf.getPage(1);
+          const vp = page.getViewport({ scale: 1.2 });
+          const c = document.createElement('canvas');
+          c.width = vp.width;
+          c.height = vp.height;
+          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          const url = c.toDataURL('image/jpeg', 0.85);
+          pdfCoverCache.set(driveId, url);
+          img.src = url;
+          img.classList.remove('opacity-0');
+        } catch (e) {}
+      }
+    }
+
+    // =========================================================
+    // INICIALIZACIÓN
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSectionsMeta();
+      loadSavedCredentials();
+      checkUrlHashForOAuthToken();
+      loadLocalData();
+      initLightboxTouchControls();
+      renderAll();
+      if (state.drive.connected && state.drive.accessToken) {
+        loadCatalogFromDriveIfAvailable();
+      }
+    });
+  </script>
+</body>
+</html>
